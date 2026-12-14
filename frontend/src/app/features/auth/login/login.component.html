@@ -1,0 +1,57 @@
+<main class="login">
+  <form class="auth-card" (ngSubmit)="submit()" novalidate aria-labelledby="login-title">
+    <div class="auth-head">
+      <app-logo [size]="60" />
+      <b class="app-name">Yashoda Reimburse</b>
+      <span class="auth-tag">HR · Premium reimbursement</span>
+    </div>
+
+    <h1 id="login-title">Sign in</h1>
+    <p class="lead">Use the account your administrator gave you.</p>
+
+    @if (error()) {
+      <div class="alert error" role="alert"><app-icon name="circle-alert" /> {{ error() }}</div>
+    }
+
+    <div class="field">
+      <label for="username">Username</label>
+      <div class="ctl">
+        <app-icon name="user" class="lead-ico" />
+        <input id="username" name="username" [(ngModel)]="username" autocomplete="username" autofocus required />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="password">Password</label>
+      <div class="ctl">
+        <app-icon name="lock" class="lead-ico" />
+        <input
+          id="password"
+          name="password"
+          [type]="showPassword() ? 'text' : 'password'"
+          [(ngModel)]="password"
+          autocomplete="current-password"
+          required
+          (keydown)="checkCaps($event)"
+          (keyup)="checkCaps($event)"
+          (blur)="capsLock.set(false)"
+        />
+        <button type="button" class="eye" (click)="showPassword.set(!showPassword())"
+          [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'" [attr.aria-pressed]="showPassword()">
+          <app-icon [name]="showPassword() ? 'eye-off' : 'eye'" />
+        </button>
+      </div>
+      @if (capsLock()) { <span class="caps" role="status"><app-icon name="arrow-up" /> Caps Lock is on</span> }
+    </div>
+
+    <button type="submit" class="btn primary lg full" [disabled]="busy()">
+      @if (busy()) { <app-icon name="loader" /> Signing in… } @else { Sign in <app-icon name="arrow-right" /> }
+    </button>
+
+    <footer class="secure">
+      <!-- "Secure connection" only when it is true (HTTPS); on plain HTTP the shield stays grey -->
+      <app-icon [name]="https ? 'shield-check' : 'shield'" [class.ok-ico]="https" />
+      <span>{{ https ? 'Secure connection' : 'Internal hospital system' }} · Access is logged</span>
+    </footer>
+  </form>
+</main>

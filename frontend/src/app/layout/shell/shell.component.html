@@ -1,0 +1,224 @@
+<div class="app" [class.rail]="rail()" [class.nav-open]="navOpen()">
+  <!-- ───── Sidebar (glass; a 72px rail when folded; a drawer below 1024px) ───── -->
+  <aside class="sidebar" aria-label="Main menu">
+    <a class="brand" routerLink="/dashboard" aria-label="Yashoda Reimburse, dashboard">
+      <app-logo [size]="38" />
+      <span class="brand-text">
+        <b>Yashoda Reimburse</b>
+        <small>Premium reimbursement</small>
+      </span>
+    </a>
+
+    <nav class="nav">
+      @for (g of groups(); track g.name; let gi = $index) {
+        <div class="group">
+          <div class="group-label">{{ g.name }}</div>
+          @for (item of g.items; track item.path; let ii = $index) {
+            <a
+              class="nav-item"
+              [routerLink]="item.path"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              (click)="navOpen.set(false)"
+              [style.--i]="gi * 3 + ii"
+              [tip]="rail() ? item.label : ''"
+              tipPosition="right"
+              [tipDelay]="120"
+              [attr.aria-label]="rail() ? item.label : null"
+            >
+              <span class="ni"><app-icon [name]="item.icon" /></span>
+              <span class="nt">
+                <b>{{ item.label }}</b>
+                <small>{{ item.short }}</small>
+              </span>
+              @if (badges().get(item.path); as n) {
+                <span class="badge" [attr.aria-label]="n + ' waiting'">{{ n > 99 ? '99+' : n }}</span>
+              }
+            </a>
+          }
+        </div>
+      }
+    </nav>
+
+    <div class="side-foot">
+      <div class="payout-card" [tip]="rail() ? 'Next payout: ' + nextPayout() : 'Next quarterly payout month'" tipPosition="right">
+        <span class="pc-icon"><app-icon name="calendar" /></span>
+        <span class="pc-text">
+          <small>Next payout</small>
+          <b>{{ nextPayout() }}</b>
+          @if (payoutDays(); as d) { <em>in {{ d }} day{{ d === 1 ? '' : 's' }}</em> }
+        </span>
+      </div>
+
+      <div class="user-row">
+        <div class="pop-wrap" data-pop="menu">
+          <button
+            type="button"
+            class="user-chip"
+            (click)="toggleMenu()"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="menuOpen()"
+            [attr.aria-label]="'Your account: ' + (auth.user()?.fullName ?? '')"
+          >
+            <span class="avatar">{{ auth.initials() }}</span>
+            <span class="who">
+              <b>{{ auth.user()?.fullName }}</b>
+              <small>{{ roleLabel() }}</small>
+            </span>
+            <app-icon name="chevron-up" class="caret" />
+          </button>
+          @if (menuOpen()) {
+            <div class="pop menu" role="menu">
+              <div class="menu-who">
+                <span class="avatar lg">{{ auth.initials() }}</span>
+                <span>
+                  <b>{{ auth.user()?.fullName }}</b>
+                  <small>{{ auth.user()?.employeeId }} · {{ roleLabel() }}</small>
+                  <small>{{ unitNames() || unitLabel() }}</small>
+                </span>
+              </div>
+              <a role="menuitem" routerLink="/change-password"><app-icon name="key-round" />Change password</a>
+              <button type="button" role="menuitem" (click)="openAppearance()"><app-icon name="palette" />Appearance</button>
+              <button type="button" role="menuitem" (click)="theme.toggle()">
+                <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
+                {{ theme.theme() === 'dark' ? 'Light mode' : 'Dark mode' }}
+              </button>
+              <div class="menu-sep"></div>
+              <button type="button" role="menuitem" class="danger" (click)="signOut()"><app-icon name="log-out" />Sign out</button>
+            </div>
+          }
+        </div>
+        <button type="button" class="sign-out" (click)="signOut()" aria-label="Sign out" tip="Sign out" [tipPosition]="rail() ? 'right' : 'top'">
+          <app-icon name="log-out" />
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="rail-btn"
+        (click)="toggleRail()"
+        [attr.aria-label]="rail() ? 'Show the full menu' : 'Fold the menu to icons'"
+        [tip]="rail() ? 'Show the full menu' : ''"
+        tipPosition="right"
+      >
+        <app-icon [name]="rail() ? 'chevrons-right' : 'chevrons-left'" />
+        <span class="label">Fold menu</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Below 1024px: the dark layer behind the drawer -->
+  <div class="scrim" (click)="navOpen.set(false)" aria-hidden="true"></div>
+
+  <!-- ───── Main area ───── -->
+  <div class="main" #mainEl>
+    <header class="topbar">
+      <button type="button" class="icon-btn burger" (click)="navOpen.set(true)" aria-label="Open menu">
+        <app-icon name="menu" />
+      </button>
+      <a class="top-brand" routerLink="/dashboard" aria-label="Yashoda Reimburse, dashboard"><app-logo [size]="30" /></a>
+
+      <nav class="crumbs" aria-label="You are here">
+        @for (c of crumbs(); track $index; let last = $last) {
+          @if (c.link) {
+            <a [routerLink]="c.link">{{ c.label }}</a>
+          } @else {
+            <span [class.current]="last" [attr.aria-current]="last ? 'page' : null">{{ c.label }}</span>
+          }
+          @if (!last) {
+            <app-icon name="chevron-right" class="sep" />
+          }
+        }
+      </nav>
+
+      <div class="top-right">
+        <button type="button" class="search" (click)="paletteOpen.set(true)" aria-label="Search (Ctrl K)">
+          <app-icon name="search" />
+          <span class="search-text">Search employee, claim, screen…</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+
+        <span class="chip unit hide-md" [tip]="unitNames() || unitLabel()" tipPosition="bottom">
+          <app-icon name="building-2" />{{ unitLabel() }}
+        </span>
+
+        <!-- Bell: what is waiting for me -->
+        <div class="pop-wrap" data-pop="bell">
+          <button
+            type="button"
+            class="icon-btn"
+            [class.has]="todoTotal()"
+            (click)="toggleBell()"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="bellOpen()"
+            [attr.aria-label]="todoTotal() ? todoTotal() + ' things waiting for you' : 'Nothing waiting for you'"
+          >
+            <app-icon name="bell" />
+            @if (todoTotal()) {
+              <span class="dot-count">{{ todoTotal() > 99 ? '99+' : todoTotal() }}</span>
+            }
+          </button>
+          @if (bellOpen()) {
+            <div class="pop bell-pop" role="dialog" aria-label="Waiting for you">
+              <div class="pop-head">
+                <b>Waiting for you</b>
+                <span class="muted">{{ roleLabel() }}</span>
+              </div>
+              @for (l of todoLines(); track l.text; let i = $index) {
+                <a class="todo-line" [attr.data-tone]="l.tone" [routerLink]="l.link" (click)="bellOpen.set(false)" [style.--i]="i">
+                  <span class="ti"><app-icon [name]="l.icon" /></span>
+                  <span class="tt"><b>{{ l.count }}</b> {{ l.text }}</span>
+                  <app-icon name="chevron-right" class="go" />
+                </a>
+              } @empty {
+                <div class="all-clear">
+                  <span class="ok-icon"><app-icon name="check" /></span>
+                  <b>All clear</b>
+                  <span class="muted">Nothing is waiting for you right now.</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="theme.toggle()"
+          [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+          [tip]="theme.theme() === 'dark' ? 'Light mode' : 'Dark mode'"
+          tipPosition="bottom"
+        >
+          <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
+        </button>
+
+        <button type="button" class="icon-btn hide-sm" (click)="openAppearance()" aria-label="Appearance" tip="Appearance" tipPosition="bottom">
+          <app-icon name="sliders-horizontal" />
+        </button>
+
+        <button
+          type="button"
+          class="icon-btn hide-md"
+          (click)="toggleFullscreen()"
+          [attr.aria-label]="fullscreen() ? 'Exit full screen' : 'Full screen'"
+          [tip]="fullscreen() ? 'Exit full screen' : 'Full screen'"
+          tipPosition="bottom"
+        >
+          <app-icon [name]="fullscreen() ? 'minimize-2' : 'maximize-2'" />
+        </button>
+      </div>
+    </header>
+
+    <main class="content" id="main">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+@if (paletteOpen()) {
+  <app-command-palette [items]="items()" (closed)="paletteOpen.set(false)" />
+}
+
+@if (appearanceOpen()) {
+  <app-appearance-panel (closed)="appearanceOpen.set(false)" />
+}

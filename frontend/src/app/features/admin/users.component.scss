@@ -1,0 +1,28 @@
+.btn.sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  margin-left: 4px;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.units {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.pager {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+  padding-top: 10px;
+}

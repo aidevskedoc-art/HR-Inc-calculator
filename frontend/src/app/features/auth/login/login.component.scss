@@ -1,0 +1,11 @@
+// Sign-in (client design prompt, "Login"): full screen over the 3D background, one centered glass card that
+// rises in. The card styles (.auth-card, .auth-head, .ctl, .eye, .caps, .secure) are shared with Change password
+// through src/styles/_components.scss. Colours: tokens only.
+
+.login {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+}

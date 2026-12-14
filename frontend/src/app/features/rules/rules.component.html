@@ -1,0 +1,135 @@
+<div class="page-head">
+  <div>
+    <h1>Rule sets</h1>
+    <div class="sub">The hospital's Mediclaim policy as data. A claim uses the version in force on its policy start date.</div>
+  </div>
+  @if (isAdmin() && selected() && !editing()) {
+    <div class="actions"><button type="button" class="btn primary" (click)="startNewVersion()"><app-icon name="plus" /> New version</button></div>
+  }
+</div>
+
+@if (selected(); as rs) {
+  <div class="versions">
+    @for (v of ruleSets(); track v.id) {
+      <button type="button" class="ver" [class.on]="v.id === rs.id" (click)="selectedId.set(v.id)">
+        <b>{{ v.name }}</b><span>{{ v.effectiveFrom | day }} → {{ v.effectiveTo ? (v.effectiveTo | day) : 'now' }}</span>
+      </button>
+    }
+  </div>
+
+  <div class="split">
+    <section class="panel pad">
+      <div class="section-title first">Employer contribution: {{ rs.settings.contributionPercent }}% of premium, or the cap, whichever is less</div>
+      <div class="slab-grid">
+        <div>
+          <h3>Family cover without parents</h3>
+          @for (s of slabs(rs, 'WITHOUT_PARENTS'); track $index) {
+            <div class="slab"><span>{{ ageRange(s) }}</span><b>{{ s.cap | inr }}</b></div>
+          }
+        </div>
+        <div>
+          <h3>Family cover with parents</h3>
+          @for (s of slabs(rs, 'WITH_PARENTS'); track $index) {
+            <div class="slab"><span>{{ ageRange(s) }}</span><b>{{ s.cap | inr }}</b></div>
+          }
+        </div>
+      </div>
+
+      <div class="section-title">Other rules</div>
+      <ul class="rules">
+        <li>Age is taken on the <b>policy start date</b>. With parents covered, the <b>eldest parent's</b> age decides.</li>
+        <li>Premium counted <b>{{ rs.settings.premiumBase === 'TOTAL_INCL_GST' ? 'including GST' : 'before GST' }}</b>; multi-year policies pay <b>one year's share per year</b>.</li>
+        <li>New joiners: <b>{{ rs.settings.newJoinerProration ? 'prorated by month' : 'not prorated' }}</b>
+          @if (rs.settings.newJoinerProration) {
+            @if (rs.settings.newJoinerMonthCount === 'CALENDAR_MONTH') { (eligible ÷ 12 × months from the joining month to the policy end month). }
+            @else { (eligible ÷ 12 × months of cover from the joining date to the policy-year end; a part month of 15 days or more counts as a month). }
+          }
+        </li>
+        <li>Moving from company to self policy: {{ rs.settings.companyToSelfProration ? 'only the months after the company policy ends' : 'no proration' }}.</li>
+        <li>Custom eligibility (managers' CTC) <b>replaces the cap</b>, never below the slab.</li>
+        <li>Nursing staff: self, spouse and children are covered by the company policy{{ rs.settings.nursingFullCover ? '' : ' (not applied)' }}.</li>
+        <li>Exit within <b>{{ rs.settings.exitRecoveryWithinMonths }} months</b> of policy start → proportionate recovery.</li>
+        <li>Payout months: <b>{{ payoutMonthsText(rs) }}</b> (others need CFO approval). Final amount rounded to the nearest rupee.</li>
+        <li>Counted as parents: {{ rs.settings.parentRelations.join(', ') }}.</li>
+      </ul>
+      @if (rs.notes) { <p class="muted">{{ rs.notes }}</p> }
+    </section>
+
+    <section class="panel pad">
+      <div class="section-title first">What-if calculator</div>
+      <p class="muted">Try a policy against this rule set. Nothing is saved.</p>
+      <form class="form-grid" (ngSubmit)="simulate()">
+        <div class="field"><label for="sp">Total premium (₹)</label><input id="sp" name="sp" inputmode="decimal" [(ngModel)]="sim.totalPremium" /></div>
+        <div class="field"><label for="sa">Employee age</label><input id="sa" name="sa" inputmode="numeric" [(ngModel)]="sim.employeeAge" /></div>
+        <div class="field"><label for="ss">Policy start</label><input id="ss" name="ss" type="date" [(ngModel)]="sim.startDate" /></div>
+        <div class="field"><label for="se">Policy end</label><input id="se" name="se" type="date" [(ngModel)]="sim.endDate" /></div>
+        <div class="field"><label for="pa">Parent ages (comma separated)</label><input id="pa" name="pa" [(ngModel)]="sim.parentAges" placeholder="e.g. 62, 68" /></div>
+        <div class="field"><label for="sd">Date of joining (optional)</label><input id="sd" name="sd" type="date" [(ngModel)]="sim.doj" /></div>
+        <div class="field"><label for="sc">Custom eligibility (optional)</label><input id="sc" name="sc" inputmode="decimal" [(ngModel)]="sim.customEligibility" /></div>
+        <div class="field"><label for="sx">Already paid (optional)</label><input id="sx" name="sx" inputmode="decimal" [(ngModel)]="sim.alreadyPaid" /></div>
+        <div class="full"><button type="submit" class="btn primary"><app-icon name="calculator" /> Calculate</button></div>
+      </form>
+
+      @if (simResult(); as r) {
+        <div class="receipt">
+          @for (s of r.steps; track s.key) {
+            <div class="rline"><div><div class="t">{{ s.label }}</div><div class="d">{{ s.detail }}</div></div><div class="a">{{ s.value }}</div></div>
+          }
+          <div class="total" [class.no]="!r.eligible"><span>{{ r.eligible ? 'Eligible' : 'Not eligible' }}</span><b>{{ r.amount | inr }}</b></div>
+        </div>
+        @for (k of r.checks; track k.key) {
+          @if (k.status !== 'pass') { <p class="warnline"><app-icon name="triangle-alert" /> {{ k.label }}: {{ k.detail }}</p> }
+        }
+      }
+    </section>
+  </div>
+}
+
+@if (editing(); as rs) {
+  <div class="dialog-backdrop">
+    <form class="dialog wide" (ngSubmit)="saveVersion()">
+      <h3>New rule set version</h3>
+      <p class="muted">The current version ends the day before this one starts. Claims already calculated keep their saved result.</p>
+      <div class="form-grid">
+        <div class="field"><label for="vc">Code</label><input id="vc" name="vc" [(ngModel)]="rs.code" /></div>
+        <div class="field"><label for="vn">Name</label><input id="vn" name="vn" [(ngModel)]="rs.name" /></div>
+        <div class="field"><label for="vf">Effective from</label><input id="vf" name="vf" type="date" [(ngModel)]="rs.effectiveFrom" /></div>
+        <div class="field"><label for="vp">Contribution %</label><input id="vp" name="vp" inputmode="decimal" [(ngModel)]="rs.settings.contributionPercent" /></div>
+      </div>
+
+      @for (cov of ['WITHOUT_PARENTS', 'WITH_PARENTS']; track cov) {
+        <div class="section-title">{{ cov === 'WITH_PARENTS' ? 'With parents (eldest parent age)' : 'Without parents (employee age)' }}</div>
+        <table class="tbl">
+          <thead><tr><th>From age</th><th>To age (empty = no limit)</th><th>Cap (₹)</th><th></th></tr></thead>
+          <tbody>
+            @for (s of slabs(rs, $any(cov)); track $index; let si = $index) {
+              <tr>
+                <td><input class="num-in" [name]="cov + 'min' + si" inputmode="numeric" [(ngModel)]="s.minAge" /></td>
+                <td><input class="num-in" [name]="cov + 'max' + si" inputmode="numeric" [(ngModel)]="s.maxAge" /></td>
+                <td><input class="num-in" [name]="cov + 'cap' + si" inputmode="decimal" [(ngModel)]="s.cap" /></td>
+                <td><button type="button" class="btn sm" (click)="removeSlab(rs, s)" aria-label="Remove slab"><app-icon name="x" /></button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <button type="button" class="btn sm" (click)="addSlab(rs, $any(cov))"><app-icon name="plus" /> Add age band</button>
+      }
+
+      <div class="section-title">Settings</div>
+      <div class="form-grid">
+        <div class="field"><label for="vx">Exit recovery within (months)</label><input id="vx" name="vx" inputmode="numeric" [(ngModel)]="rs.settings.exitRecoveryWithinMonths" /></div>
+        <div class="field"><label for="vm">Payout months (1–12, comma separated)</label>
+          <input id="vm" name="vm" [ngModel]="payoutMonthsText(rs)" (ngModelChange)="setPayoutMonths(rs, $event)" /></div>
+        <label class="check"><input type="checkbox" name="vj" [(ngModel)]="rs.settings.newJoinerProration" /> Prorate new joiners</label>
+        <label class="check"><input type="checkbox" name="vk" [(ngModel)]="rs.settings.companyToSelfProration" /> Prorate company → self moves</label>
+        <label class="check"><input type="checkbox" name="vl" [(ngModel)]="rs.settings.nursingFullCover" /> Nursing staff fully covered by company</label>
+        <div class="field full"><label for="vo">Notes</label><textarea id="vo" name="vo" [(ngModel)]="rs.notes"></textarea></div>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn" (click)="editing.set(null)">Cancel</button>
+        <button type="submit" class="btn primary" [disabled]="busy()">Save version</button>
+      </div>
+    </form>
+  </div>
+}

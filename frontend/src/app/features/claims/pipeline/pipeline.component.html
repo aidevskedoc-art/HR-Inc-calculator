@@ -1,0 +1,134 @@
+<div class="page-head">
+  <div>
+    <h1>Claims pipeline</h1>
+    <div class="sub">Welcome{{ firstName() ? ', ' + firstName() : '' }} · every claim from upload to payout</div>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn" (click)="load()" aria-label="Refresh"><app-icon name="refresh-cw" /></button>
+    @if (canUpload()) {
+      <a class="btn" routerLink="/upload" [queryParams]="{ tab: 'claims' }"><app-icon name="file-input" />Import Darwinbox claims</a>
+      <a class="btn primary" routerLink="/upload"><app-icon name="cloud-upload" />Upload policies</a>
+    }
+  </div>
+</div>
+
+@if (error()) { <div class="alert error">{{ error() }}</div> }
+@if (capped()) {
+  <div class="alert">More than 500 claims are in progress: the board shows the 500 changed most recently. Press Ctrl+K to search every claim.</div>
+}
+
+<div class="kpis">
+  <div class="kpi">
+    <div class="label">Total claims</div>
+    <div class="value">{{ summary()?.claims ?? '—' }}</div>
+    <div class="hint">{{ summary()?.byStatus?.VERIFY ?? 0 }} to verify · {{ summary()?.byStatus?.UPLOADED ?? 0 }} waiting for documents</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Eligible amount</div>
+    <div class="value">{{ summary()?.eligible | inr }}</div>
+    <div class="hint">{{ eligibleHint() }}</div>
+  </div>
+  @if (hrOnly()) {
+    <div class="kpi">
+      <div class="label">Ready to confirm</div>
+      <div class="value">{{ readyCount() }}</div>
+      <div class="hint">Calculated · HR checks and confirms</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Waiting for payout</div>
+      <div class="value">{{ summary()?.byStatus?.APPROVED ?? 0 }}</div>
+      <div class="hint">Confirmed · next payout batch</div>
+    </div>
+  } @else {
+    <div class="kpi">
+      <div class="label">Pending audit</div>
+      <div class="value">{{ summary()?.pending_audit ?? '—' }}</div>
+      <div class="hint">With Internal Audit</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Excess flagged</div>
+      <div class="value" [class.danger]="(summary()?.excess ?? '0') !== '0'">{{ summary()?.excess | inr }}</div>
+      <div class="hint">HR amount above Audit amount</div>
+    </div>
+  }
+</div>
+
+<div class="toolbar">
+  <input type="search" placeholder="Search employee ID, name, claim no, insurer" aria-label="Search claims" [value]="q()" (input)="q.set($any($event.target).value)" (keydown.enter)="openExact()" />
+  <div class="seg" role="group" aria-label="Policy type">
+    <button type="button" [class.on]="source() === ''" (click)="source.set('')">All</button>
+    <button type="button" [class.on]="source() === 'SELF'" (click)="source.set('SELF')">Self policy</button>
+    <button type="button" [class.on]="source() === 'COMPANY'" (click)="source.set('COMPANY')">Company policy</button>
+  </div>
+  <div class="seg" role="group" aria-label="Coverage">
+    <button type="button" [class.on]="coverage() === ''" (click)="coverage.set('')">Any coverage</button>
+    <button type="button" [class.on]="coverage() === 'no-parents'" (click)="coverage.set('no-parents')">Without parents</button>
+    <button type="button" [class.on]="coverage() === 'parents'" (click)="coverage.set('parents')">With parents</button>
+  </div>
+  <div class="seg">
+    <button type="button" [class.on]="attention()" (click)="attention.set(!attention())"><app-icon name="flag" /> Needs attention</button>
+  </div>
+</div>
+
+<div class="board" [class.loading]="loading()">
+  @for (col of columns(); track col.status) {
+    <section class="col" [attr.aria-label]="col.title">
+      <header class="col-h">
+        <span class="pip" [style.background]="col.color"></span>{{ col.title }}
+        <span class="count">{{ byColumn().get(col.status)?.length ?? 0 }}</span>
+      </header>
+      @for (c of byColumn().get(col.status) ?? []; track c.id) {
+        <button type="button" class="card" (click)="open(c)">
+          <div class="row1">
+            <span class="eid"><app-hl [text]="c.employee.employeeId" [q]="q()" /></span>
+            @if (c.minConfidence !== null) {
+              <span class="conf" [class]="'conf c' + confidenceLevel(c)" [title]="'Reading confidence ' + c.minConfidence + '%'"><i></i><i></i><i></i></span>
+            }
+          </div>
+          <div class="name"><app-hl [text]="c.employee.fullName" [q]="q()" /></div>
+          <div class="meta">@if (c.insurers) {<app-hl [text]="c.insurers" [q]="q()" />} @else {No policy read yet}</div>
+          <div class="tags">
+            @if (c.source === 'COMPANY') { <span class="tag info">Company policy</span> }
+            @if (c.hasParents) { <span class="tag info">With parents</span> }
+            @if (c.usedOcr) { <span class="tag teal">OCR</span> }
+            @if (c.needsManual) { <span class="tag warn">Enter by hand</span> }
+            @if (c.policyCount > 1) { <span class="tag teal">{{ c.policyCount }} policies</span> }
+            @if (c.eligible === false) {
+              @if (c.outcome === 'INCOMPLETE') { <span class="tag warn" [title]="'Cannot calculate yet: ' + (c.reason || 'details missing')">Details missing</span> }
+              @else { <span class="tag bad" [title]="'Not eligible: ' + (c.reason || 'no amount payable') + '. Open the claim for the full reasons.'">Not eligible</span> }
+            }
+            @if (c.policyYear > 1) { <span class="tag teal">Year {{ c.policyYear }}</span> }
+            @if (c.amountChanged) { <span class="tag warn" title="HR changed the rules' amount by hand. Open the claim to see why.">Amount changed</span> }
+          </div>
+          <div class="row3">
+            <div class="amt"><small>Premium</small>{{ c.premium | inr }}</div>
+            <div class="amt right"><small>{{ c.status === 'APPROVED' ? (hrOnly() ? 'Confirmed' : 'Approved') : 'Eligible' }}</small>
+              <span class="hl">{{ (c.finalAmount ?? c.hrAmount) | inr }}</span>
+            </div>
+          </div>
+        </button>
+      } @empty {
+        <div class="col-empty">{{ loading() ? 'Loading…' : col.hint }}</div>
+      }
+    </section>
+  }
+</div>
+
+@if (recentlyClosed().length) {
+  <div class="section-title">Recently paid or rejected</div>
+  <div class="panel">
+    <table class="tbl">
+      <tbody>
+        @for (c of recentlyClosed(); track c.id) {
+          <tr class="clickable" (click)="open(c)">
+            <td><span class="eid"><app-hl [text]="c.employee.employeeId" [q]="q()" /></span></td>
+            <td><app-hl [text]="c.employee.fullName" [q]="q()" /></td>
+            <td class="sub"><app-hl [text]="c.claimNo" [q]="q()" /></td>
+            <td><span class="tag" [class]="c.status === 'PAID' ? 'tag ok' : 'tag bad'">{{ c.status === 'PAID' ? 'Paid' : 'Rejected' }}</span></td>
+            <td class="r">{{ c.finalAmount | inr }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

@@ -1,0 +1,161 @@
+<div class="page-head">
+  <div>
+    <h1>Users &amp; access</h1>
+    <div class="sub">Roles decide what a person can do; units decide whose data they see. Enforced on the server for every request.</div>
+  </div>
+  @if (tab() === 'users') {
+    <div class="actions"><button type="button" class="btn primary" (click)="newUser()"><app-icon name="user-plus" /> Add user</button></div>
+  }
+</div>
+
+<div class="panel">
+  <div class="tabs">
+    <button type="button" [class.on]="tab() === 'users'" (click)="openTab('users')">Users</button>
+    <button type="button" [class.on]="tab() === 'units'" (click)="openTab('units')">Units</button>
+    <button type="button" [class.on]="tab() === 'log'" (click)="openTab('log')">Audit log</button>
+  </div>
+
+  @if (tab() === 'users') {
+    <div class="pad">
+      <div class="toolbar"><input type="search" placeholder="Search users" [value]="q()" (input)="q.set($any($event.target).value)" /></div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>User</th><th>Role</th><th>Units</th><th>Last sign-in</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            @for (u of filtered(); track u.id) {
+              <tr>
+                <td><b>{{ u.fullName }}</b><div class="sub">{{ u.username }} · <span class="eid">{{ u.employeeId }}</span></div></td>
+                <td>{{ roleLabels[u.role] }}</td>
+                <td class="sub">{{ unitNames(u) }}</td>
+                <td class="sub">{{ u.lastLoginAt | dateTime }}</td>
+                <td>
+                  @if (!u.isActive) { <span class="tag bad">Inactive</span> }
+                  @else if (u.isLocked) { <span class="tag bad">Locked</span> }
+                  @else if (u.mustChangePassword) { <span class="tag warn">Must set password</span> }
+                  @else { <span class="tag ok">Active</span> }
+                </td>
+                <td class="r nowrap">
+                  @if (u.isLocked) { <button type="button" class="btn sm" (click)="unlock(u)">Unlock</button> }
+                  <button type="button" class="btn sm" (click)="reset(u)">Reset password</button>
+                  <button type="button" class="btn sm" (click)="edit(u)">Edit</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  @if (tab() === 'units') {
+    <div class="pad">
+      <form class="toolbar" (ngSubmit)="addUnit()">
+        <input type="text" name="uc" placeholder="Code (e.g. KMN)" [(ngModel)]="newUnit.code" maxlength="16" />
+        <input type="text" name="un" placeholder="Unit name" [(ngModel)]="newUnit.name" maxlength="64" />
+        <button type="submit" class="btn primary"><app-icon name="plus" /> Add unit</button>
+      </form>
+      <table class="tbl">
+        <thead><tr><th>Code</th><th>Name</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          @for (u of units(); track u.id) {
+            <tr>
+              <td class="eid">{{ u.code }}</td><td>{{ u.name }}</td>
+              <td>@if (u.active) { <span class="tag ok">Active</span> } @else { <span class="tag bad">Inactive</span> }</td>
+              <td class="r"><button type="button" class="btn sm" (click)="toggleActive(u)">{{ u.active ? 'Deactivate' : 'Activate' }}</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (tab() === 'log') {
+    <div class="pad">
+      <form class="toolbar" (ngSubmit)="loadLog()">
+        <select name="la" [(ngModel)]="logFilter.action" aria-label="Action">
+          <option value="">All actions</option>
+          @for (a of actions(); track a) { <option [value]="a">{{ a | humanise }}</option> }
+        </select>
+        <input type="date" name="lf" [(ngModel)]="logFilter.from" aria-label="From" />
+        <input type="date" name="lt" [(ngModel)]="logFilter.to" aria-label="To" />
+        <button type="submit" class="btn">Filter</button>
+        <span class="grow"></span>
+        <span class="muted">{{ logTotal() }} entries</span>
+      </form>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>When</th><th>Who</th><th>Action</th><th>On</th><th>Details</th><th>IP</th></tr></thead>
+          <tbody>
+            @for (l of log(); track l.id) {
+              <tr>
+                <td class="sub nowrap">{{ l.createdAt | dateTime }}</td>
+                <td>{{ l.actor || '—' }}</td>
+                <td><b>{{ l.action | humanise }}</b></td>
+                <td class="sub">{{ l.target || (l.entityType ? l.entityType + ' ' + (l.entityId ?? '') : '') }}</td>
+                <td class="sub">{{ detailText(l.details) }}</td>
+                <td class="sub mono">{{ l.ipAddress }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (logTotal() > 100) {
+        <div class="pager">
+          <button type="button" class="btn sm" [disabled]="logPage <= 1" (click)="loadLog(logPage - 1)">Newer</button>
+          <span class="muted">Page {{ logPage }}</span>
+          <button type="button" class="btn sm" [disabled]="logPage * 100 >= logTotal()" (click)="loadLog(logPage + 1)">Older</button>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (form(); as f) {
+  <div class="dialog-backdrop" (click)="form.set(null)">
+    <form class="dialog" (click)="$event.stopPropagation()" (ngSubmit)="save()">
+      <h3>{{ f.id === null ? 'Add user' : 'Edit user' }}</h3>
+      <div class="form-grid">
+        <div class="field"><label for="ue">Employee ID</label><input id="ue" name="ue" [(ngModel)]="f.employeeId" [disabled]="f.id !== null" /></div>
+        <div class="field"><label for="uu">Username</label><input id="uu" name="uu" [(ngModel)]="f.username" [disabled]="f.id !== null" autocomplete="off" /></div>
+        <div class="field full"><label for="un2">Full name</label><input id="un2" name="un2" [(ngModel)]="f.fullName" /></div>
+        <div class="field full"><label for="um">Email (optional)</label><input id="um" name="um" type="email" [(ngModel)]="f.email" /></div>
+        <div class="field full"><label for="ur">Role</label>
+          <select id="ur" name="ur" [(ngModel)]="f.role">@for (r of roles; track r[0]) { <option [value]="r[0]">{{ r[1] }}</option> }</select></div>
+      </div>
+      @if (f.role !== 'ADMIN') {
+        <div class="section-title">Units this user handles</div>
+        <div class="units">
+          @for (u of units(); track u.id) {
+            @if (u.active) {
+              <label class="check"><input type="checkbox" [checked]="f.unitIds.includes(u.id)" (change)="toggleUnit(f, u.id)" /> {{ u.name }}</label>
+            }
+          }
+        </div>
+      } @else {
+        <p class="muted">Administrators see every unit.</p>
+      }
+      @if (f.id !== null && f.id !== auth.user()?.id) {
+        <label class="check"><input type="checkbox" name="ua" [(ngModel)]="f.isActive" /> Account active</label>
+      }
+      @if (f.id === null) { <p class="muted">A one-time password is shown after saving. The user must change it at first sign-in.</p> }
+      <div class="dialog-actions">
+        <button type="button" class="btn" (click)="form.set(null)">Cancel</button>
+        <button type="submit" class="btn primary" [disabled]="busy()">Save</button>
+      </div>
+    </form>
+  </div>
+}
+
+@if (secret(); as s) {
+  <div class="dialog-backdrop">
+    <div class="dialog">
+      <h3>One-time password for {{ s.name }}</h3>
+      <p class="muted">Give it to the user in person or by phone. It is shown only now, and must be changed at first sign-in.</p>
+      <div class="secret">{{ s.password }}</div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" (click)="copySecret()"><app-icon name="copy" /> Copy</button>
+        <button type="button" class="btn primary" (click)="secret.set(null)">Done</button>
+      </div>
+    </div>
+  </div>
+}

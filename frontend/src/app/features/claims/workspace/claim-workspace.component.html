@@ -1,0 +1,396 @@
+@if (loading() && !claim()) {
+  <div class="panel"><div class="empty"><div class="icon"><app-icon name="loader" /></div><h2>Opening claim…</h2></div></div>
+}
+@if (error()) { <div class="alert error">{{ error() }}</div> }
+
+@if (claim(); as c) {
+  <div class="crumbs"><a routerLink="/claims">Claims pipeline</a> / <span>{{ c.claimNo }}</span></div>
+
+  <div class="page-head">
+    <div>
+      <h1>{{ c.employee.fullName }} <span class="eid big">{{ c.employee.employeeId }}</span></h1>
+      <div class="sub">
+        {{ c.claimNo }} · {{ c.source === 'COMPANY' ? 'Company policy' : 'Self policy' }}
+        @if (c.employee.designation) { · {{ c.employee.designation }} }
+        @if (c.employee.department) { · {{ c.employee.department }} }
+        @if (c.claimDate) { · claimed in Darwinbox on {{ c.claimDate | day }} }
+      </div>
+    </div>
+    <div class="actions">
+      <app-status [status]="c.status" />
+      @if (c.unit) { <span class="tag teal pill">{{ c.unit }}</span> }
+    </div>
+  </div>
+
+  @if (c.status === 'REJECTED') {
+    <div class="alert error">
+      <b>{{ c.rejectionReason?.startsWith('Not eligible') ? 'Closed:' : 'Rejected:' }}</b> {{ c.rejectionReason }}
+      @if (c.calculation && !c.calculation.eligible) { <span> · The full reasons are on the Calculation tab.</span> }
+    </div>
+  }
+  @if (c.auditRemarks && c.status === 'VERIFY') {
+    <div class="alert warn-box"><b>Returned by Audit:</b> {{ c.auditRemarks }}</div>
+  }
+
+  <div class="stepper">
+    @for (s of steps(); track s.label; let i = $index; let last = $last) {
+      <div class="step" [class.done]="s.done" [class.cur]="s.current">
+        <span class="n">@if (s.done) { ✓ } @else { {{ i + 1 }} }</span>{{ s.label }}
+        @if (!last) { <span class="ln"></span> }
+      </div>
+    }
+  </div>
+
+  <div class="split">
+    <!-- ======================= document -->
+    <section class="panel doc-panel">
+      <div class="panel-h">
+        <app-icon name="file" />
+        @if (c.policies.length > 1) {
+          <div class="seg">
+            @for (p of c.policies; track p.id; let i = $index) {
+              <button type="button" [class.on]="activePolicy() === i" (click)="showDocument(i)">Policy {{ i + 1 }}</button>
+            }
+          </div>
+        } @else if (c.policies[0]?.document) {
+          <span class="docname">{{ c.policies[0].document!.name }}</span>
+        }
+        @if (c.policies[activePolicy()]?.document; as d) {
+          <span class="r">
+            <span class="tag" [class]="d.textSource === 'OCR' ? 'tag warn' : 'tag ok'">{{ d.textSource === 'OCR' ? 'OCR' : d.textSource === 'TEXT_LAYER' ? 'Text PDF' : 'Not read' }}</span>
+            @if (d.reader) { <span class="tag teal">{{ d.reader === 'GENERIC' ? 'General reader' : (d.reader | humanise) }}</span> }
+            @if (canSeeFiles()) {
+              <button type="button" class="btn sm" (click)="downloadDocument(d.id)" title="Download (named Employee ID_Month)" aria-label="Download"><app-icon name="download" /></button>
+            }
+            @if (docRawUrl()) { <a class="btn sm" [href]="docUrl()" target="_blank" rel="noopener" aria-label="Open in a new tab"><app-icon name="external-link" /></a> }
+          </span>
+        }
+      </div>
+      @if (c.policies[activePolicy()]?.document?.note; as note) {
+        <div class="doc-note"><app-icon name="info" /> {{ note }}</div>
+      }
+      <div class="doc-wrap">
+        @if (docLoading()) {
+          <div class="empty"><div class="icon"><app-icon name="loader" /></div>Loading document…</div>
+        } @else if (docKind() === 'pdf') {
+          <iframe [src]="docUrl()" title="Policy document"></iframe>
+        } @else if (docKind() === 'image') {
+          <img [src]="docUrl()" alt="Policy document image" />
+        } @else if (c.policies[activePolicy()]?.document && !canSeeFiles()) {
+          <div class="empty">
+            <div class="icon"><app-icon name="lock" /></div>
+            <h2>Policy file not shown</h2>
+            <p>Your role can see the claim and its amounts, but not the employee's policy files.</p>
+          </div>
+        } @else {
+          <div class="empty">
+            <div class="icon"><app-icon name="inbox" /></div>
+            <h2>No document yet</h2>
+            <p>This claim came from Darwinbox. Upload the policy file named with the employee ID (e.g. {{ c.employee.employeeId }}_policy.pdf) and it is attached here automatically.</p>
+            @if (isHr()) { <a class="btn primary" routerLink="/upload"><app-icon name="cloud-upload" />Upload policy</a> }
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- ======================= work area -->
+    <section class="panel work">
+      <div class="tabs" role="tablist">
+        <button type="button" [class.on]="tab() === 'calc'" (click)="tab.set('calc')">Calculation</button>
+        <button type="button" [class.on]="tab() === 'policy'" (click)="tab.set('policy')">
+          Policy details
+          @if (!allVerified() && c.policies.length) { <span class="tag warn">verify</span> }
+        </button>
+        <button type="button" [class.on]="tab() === 'checks'" (click)="tab.set('checks')">
+          Checks
+          @if (checkCounts().fail) { <span class="tag bad">{{ checkCounts().fail }}</span> }
+          @else if (checkCounts().warn) { <span class="tag warn">{{ checkCounts().warn }}</span> }
+        </button>
+        <button type="button" [class.on]="tab() === 'history'" (click)="tab.set('history')">History</button>
+      </div>
+
+      <!-- Calculation receipt -->
+      @if (tab() === 'calc') {
+        <div class="pad">
+          @if (c.calculation; as calc) {
+            @if (!calc.eligible) {
+              <app-claim-why [calc]="calc" [claimNo]="c.claimNo" [employee]="employeeLabel()" />
+            }
+            <div class="receipt">
+              @for (s of calc.steps; track s.key; let i = $index) {
+                <div class="rline" [class.minus]="s.key === 'paid'">
+                  <span class="i">{{ i + 1 }}</span>
+                  <div><div class="t">{{ s.label }}</div><div class="d">{{ s.detail }}</div></div>
+                  <div class="a">{{ s.value }}</div>
+                </div>
+              }
+              <div class="total" [class.no]="!calc.eligible">
+                <div class="l">
+                  {{ calc.eligible ? 'Eligible reimbursement' : calc.outcome === 'INCOMPLETE' ? 'Cannot calculate yet' : 'Not eligible' }}
+                  <small>{{ calc.eligible ? 'Paid in the next quarterly payout' : calc.reason }}</small>
+                </div>
+                <div class="v" [class.struck]="c.amountChange">{{ calc.amount | inr }}</div>
+              </div>
+            </div>
+            @if (c.amountChange; as ch) {
+              <!-- HR changed the rules' amount by hand: what is paid, what the rules gave, why, who -->
+              <div class="amount-change" role="note">
+                <div class="ac-head">
+                  <span class="ac-ico"><app-icon name="pencil" /></span>
+                  <div class="ac-title">
+                    <b>Amount changed by hand</b>
+                    <small>{{ ch.by || 'HR' }} · {{ ch.at | dateTime }}</small>
+                  </div>
+                  <div class="ac-pay">
+                    <small>Amount to pay</small>
+                    <b>{{ c.hrAmount | inr }}</b>
+                  </div>
+                </div>
+                <p class="ac-why"><span>Reason</span>{{ ch.reason }}</p>
+                <p class="ac-note">
+                  The rules gave {{ ch.rulesAmount | inr }}. The Excel shows the changed amount with this reason.
+                  @if (c.status === 'VERIFY') { Calculating again puts the rules' amount back. }
+                </p>
+                @if (canChangeAmount()) {
+                  <div class="ac-actions">
+                    <button type="button" class="btn sm" (click)="openDialog('amount')" [disabled]="busy()"><app-icon name="pencil" /> Change again</button>
+                    <button type="button" class="btn sm ghost" (click)="resetAmount()" [disabled]="busy()"><app-icon name="rotate-ccw" /> Use the rules' amount</button>
+                  </div>
+                }
+              </div>
+            } @else if (canChangeAmount()) {
+              <div class="change-amount">
+                <span>Must the amount be different from the rules, for example per a manager's offer letter?</span>
+                <button type="button" class="btn sm" (click)="openDialog('amount')" [disabled]="busy()"><app-icon name="pencil" /> Change amount</button>
+              </div>
+            }
+            <div class="rulechip">
+              <app-icon name="shield" /> {{ calc.ruleSetName || calc.ruleSet.name }} · calculated {{ calc.calculatedAt | dateTime }}
+              @if (calc.calculatedBy) { by {{ calc.calculatedBy }} } · snapshot saved
+            </div>
+            @if (c.auditAmount !== null) {
+              <div class="audit-cmp">
+                <div><small>HR amount</small><b>{{ c.hrAmount | inr }}</b></div>
+                <div><small>Audit amount</small><b>{{ c.auditAmount | inr }}</b></div>
+                <div><small>Excess</small><b [class.danger]="excess() > 0">{{ excess() | inr }}</b></div>
+              </div>
+              @if (c.auditRemarks) { <p class="muted">Audit: “{{ c.auditRemarks }}” — {{ c.auditedBy }}</p> }
+            }
+          } @else {
+            <div class="empty">
+              <div class="icon"><app-icon name="calculator" /></div>
+              <h2>Not calculated yet</h2>
+              <p>Verify the policy details, then calculate. Every step of the hospital's rules is shown here.</p>
+            </div>
+          }
+
+          @if (editable()) {
+            <div class="section-title">Claim settings</div>
+            <div class="settings">
+              <div class="field">
+                <label for="paid">Already paid this policy year (₹)</label>
+                <input id="paid" name="paid" inputmode="decimal" [(ngModel)]="alreadyPaid" placeholder="0" />
+                <span class="help">Earlier payroll payments outside this system</span>
+              </div>
+              <div class="field">
+                <label for="year">Policy year</label>
+                <select id="year" name="year" [(ngModel)]="policyYear">
+                  <option [ngValue]="1">Year 1</option><option [ngValue]="2">Year 2</option><option [ngValue]="3">Year 3</option>
+                </select>
+                <span class="help">For 2–3 year policies, one year's share per year</span>
+              </div>
+              <button type="button" class="btn" (click)="saveSettings()" [disabled]="busy()">Save settings</button>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Policy details form -->
+      @if (tab() === 'policy') {
+        <div class="pad">
+          @if (!c.policies.length) {
+            <div class="empty"><div class="icon"><app-icon name="file" /></div><h2>No policy attached</h2><p>Upload the policy document first.</p></div>
+          }
+          @for (p of c.policies; track p.id; let i = $index) {
+            @if (forms[i]; as f) {
+              <form class="policy-form" (ngSubmit)="savePolicy(i, true)" [class.verified]="p.verifiedAt">
+                <div class="pf-head">
+                  <b>Policy {{ i + 1 }}</b>
+                  @if (p.verifiedAt) { <span class="tag ok"><app-icon name="check" /> Verified {{ p.verifiedAt | dateTime }}</span> }
+                  @else { <span class="tag warn">Not verified</span> }
+                  <button type="button" class="btn sm" (click)="showDocument(i)"><app-icon name="eye" /> View</button>
+                </div>
+                <fieldset [disabled]="!editable()">
+                  <div class="form-grid">
+                    @for (fld of [
+                      { key: 'insurer', label: 'Insurance company', type: 'text' },
+                      { key: 'policyNumber', label: 'Policy number', type: 'text' },
+                      { key: 'policyholderName', label: 'Policyholder', type: 'text' },
+                      { key: 'planName', label: 'Plan', type: 'text' },
+                      { key: 'startDate', label: 'Start date', type: 'date' },
+                      { key: 'endDate', label: 'End date', type: 'date' },
+                      { key: 'sumInsured', label: 'Sum insured (₹)', type: 'text' },
+                      { key: 'gst', label: 'GST (₹)', type: 'text' },
+                      { key: 'totalPremium', label: 'Total premium incl. GST (₹)', type: 'text' }
+                    ]; track fld.key) {
+                      @let conf = confidence(p, fld.key);
+                      <div class="field" [class.low]="conf?.level === 'low'" [class.medium]="conf?.level === 'medium'">
+                        <label [for]="'f' + i + fld.key">
+                          {{ fld.label }}
+                          @if (conf && conf.level !== 'high') { <span class="hint">{{ conf.level === 'low' ? 'not found, enter it' : 'check this' }}{{ conf.page ? ' · p.' + conf.page : '' }}</span> }
+                        </label>
+                        <input [id]="'f' + i + fld.key" [name]="'f' + i + fld.key" [type]="fld.type"
+                          [ngModel]="getField(f, fld.key)" (ngModelChange)="setField(f, fld.key, $event)" />
+                      </div>
+                    }
+                  </div>
+
+                  <div class="section-title">Insured members</div>
+                  <table class="tbl members">
+                    <thead><tr><th>Name</th><th>Relation</th><th>Date of birth</th><th>Age</th><th></th></tr></thead>
+                    <tbody>
+                      @for (m of f.members; track $index; let mi = $index) {
+                        <tr>
+                          <td><input [name]="'mn' + i + mi" [(ngModel)]="m.name" aria-label="Member name" /></td>
+                          <td>
+                            <select [name]="'mr' + i + mi" [(ngModel)]="m.relation" aria-label="Relation">
+                              @for (r of relations; track r) { <option [value]="r">{{ r | humanise }}</option> }
+                            </select>
+                          </td>
+                          <td><input type="date" [name]="'md' + i + mi" [(ngModel)]="m.dob" aria-label="Date of birth" /></td>
+                          <td><input class="age" inputmode="numeric" [name]="'ma' + i + mi" [(ngModel)]="m.age" aria-label="Age" /></td>
+                          <td><button type="button" class="icon-x" (click)="removeMember(f, m)" aria-label="Remove member"><app-icon name="x" /></button></td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                  <button type="button" class="btn sm add" (click)="addMember(f)"><app-icon name="plus" /> Add member</button>
+                </fieldset>
+
+                @if (editable()) {
+                  <div class="pf-actions">
+                    <button type="button" class="btn" (click)="savePolicy(i, false)" [disabled]="busy()">Save draft</button>
+                    @if (othersVerified(i) && canCalculate()) {
+                      <!-- the last policy to check: verifying it also calculates and opens the result -->
+                      <button type="submit" class="btn primary" [disabled]="busy()" title="Saves, marks verified, calculates and shows the amount to confirm">
+                        <app-icon name="calculator" /> Verify &amp; calculate
+                      </button>
+                    } @else {
+                      <button type="submit" class="btn primary" [disabled]="busy()"><app-icon name="check" /> Save &amp; mark verified</button>
+                    }
+                  </div>
+                }
+              </form>
+            }
+          }
+        </div>
+      }
+
+      <!-- Checks -->
+      @if (tab() === 'checks') {
+        <div class="pad">
+          @if (c.calculation?.checks?.length) {
+            <div class="checks">
+              @for (k of c.calculation!.checks; track k.key) {
+                <div class="chk" [class]="'chk ' + k.status">
+                  <span class="ic">{{ k.status === 'pass' ? '✓' : k.status === 'warn' ? '!' : '✕' }}</span>
+                  <div><div class="t">{{ k.label }}</div><div class="d">{{ k.detail }}</div></div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="empty"><div class="icon"><app-icon name="list-checks" /></div><h2>No checks yet</h2><p>Checks run when the claim is calculated.</p></div>
+          }
+        </div>
+      }
+
+      <!-- History -->
+      @if (tab() === 'history') {
+        <div class="pad">
+          <ul class="timeline">
+            @for (h of c.history; track $index) {
+              <li><b>{{ historyLabel(h.action) }}</b> <span class="muted">{{ detailText(h.details) }}</span>
+                <div class="muted small">{{ h.at | dateTime }} · {{ h.by || 'System' }}</div></li>
+            } @empty {
+              <li class="muted">No actions recorded yet.</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <!-- Actions -->
+      <div class="actionbar">
+        <span class="grow">
+          @if (c.status === 'VERIFY' && !allVerified()) { Check the details on the Policy details tab, then press "Verify &amp; calculate". }
+          @else if (c.status === 'VERIFY' && incomplete()) { Cannot calculate yet: {{ c.calculation?.reason }}. Fill it in, then calculate again. }
+          @else if (c.status === 'VERIFY') { Policies verified. Press Calculate to see the amount. }
+          @else if (notEligible()) { Not eligible: {{ c.calculation?.reason }}. The reasons are above; close the claim, or fix the details and calculate again. }
+          @else if (c.status === 'CALCULATED') { Check the receipt, then {{ hrOnly() ? 'confirm the amount' : 'send to Audit' }}. }
+          @else if (c.status === 'IN_AUDIT' && hrOnly()) { Sent to Audit before the Audit step was switched off. Check the receipt, then confirm the amount. }
+          @else if (c.status === 'IN_AUDIT') { Waiting for Internal Audit{{ c.submittedBy ? ' · sent by ' + c.submittedBy : '' }}. }
+          @else if (c.status === 'APPROVED') {
+            @if (c.auditedAt) { Approved {{ c.auditedAt | dateTime }} } @else { Amount confirmed{{ c.submittedBy ? ' by ' + c.submittedBy : '' }} }
+            · goes into the next payout batch.
+          }
+          @else if (c.status === 'UPLOADED') { Waiting for the policy document. }
+          @if (nextClaim(); as n) { <b class="next-left">{{ n.left }} more {{ n.left === 1 ? 'claim' : 'claims' }} to check.</b> }
+        </span>
+        @if (nextClaim(); as n) {
+          <button type="button" class="btn primary" (click)="goNext(n.id)">Next claim <app-icon name="arrow-right" /></button>
+        }
+        @if (canReject()) { <button type="button" class="btn" (click)="openDialog('reject')" [disabled]="busy()">Reject…</button> }
+        @if (canCalculate()) {
+          <button type="button" class="btn" [class.primary]="c.status === 'VERIFY'" (click)="calculate()" [disabled]="busy() || !allVerified()"
+            [title]="allVerified() ? '' : 'Verify every policy first'"><app-icon name="calculator" /> {{ c.calculation && c.status !== 'VERIFY' ? 'Recalculate' : 'Calculate' }}</button>
+        }
+        @if (canCloseNotEligible()) { <button type="button" class="btn primary" (click)="closeNotEligible()" [disabled]="busy()"><app-icon name="circle-x" /> Close as not eligible</button> }
+        @if (canSubmit()) {
+          <button type="button" class="btn primary" (click)="submit()" [disabled]="busy()">
+            @if (hrOnly()) { <app-icon name="check" /> Confirm amount } @else { Send to Audit <app-icon name="arrow-right" /> }
+          </button>
+        }
+        @if (canAudit()) {
+          <button type="button" class="btn" (click)="openDialog('return')" [disabled]="busy()"><app-icon name="rotate-ccw" /> Return to HR</button>
+          <button type="button" class="btn primary" (click)="openDialog('approve')" [disabled]="busy()"><app-icon name="check" /> Approve</button>
+        }
+      </div>
+    </section>
+  </div>
+
+  <!-- Dialogs -->
+  @if (dialog(); as kind) {
+    <div class="dialog-backdrop" (click)="dialog.set(null)">
+      <form class="dialog" (click)="$event.stopPropagation()" (ngSubmit)="confirmDialog()">
+        <h3>{{ kind === 'reject' ? 'Reject claim' : kind === 'return' ? 'Return to HR' : kind === 'amount' ? 'Change amount' : 'Approve claim' }}</h3>
+        <p class="muted">{{ c.employee.fullName }} · {{ c.claimNo }}</p>
+        @if (kind === 'amount') {
+          <div class="field">
+            <label for="na">New amount to pay (₹)</label>
+            <input id="na" name="na" inputmode="numeric" autocomplete="off" [(ngModel)]="newAmount" />
+            <span class="help">
+              The rules gave {{ (c.amountChange?.rulesAmount ?? c.calculation?.amount) | inr }}.
+              Whole rupees{{ premiumTotal() ? ', not more than the premium paid (' + (premiumTotal() | inr) + ')' : '' }}.
+            </span>
+          </div>
+        }
+        @if (kind === 'approve') {
+          <div class="field">
+            <label for="aa">Audit amount (₹)</label>
+            <input id="aa" name="aa" inputmode="decimal" [(ngModel)]="auditAmount" />
+            <span class="help">HR calculated {{ c.hrAmount | inr }}. Change it only with a remark.</span>
+          </div>
+        }
+        <div class="field">
+          <label for="dt">{{ kind === 'reject' ? 'Reason' : kind === 'return' ? 'What needs fixing' : kind === 'amount' ? 'Reason (required)' : 'Remark (required if the amount changes)' }}</label>
+          <textarea id="dt" name="dt" [(ngModel)]="dialogText"
+            [attr.placeholder]="kind === 'amount' ? 'e.g. Offer letter dated 01-Mar-2024 allows ₹20,000 a year' : null"></textarea>
+          @if (kind === 'amount') { <span class="help">Shown on the claim, in the History tab and in the Excel (Remarks).</span> }
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="btn" (click)="dialog.set(null)">Cancel</button>
+          <button type="submit" class="btn primary" [disabled]="busy()">{{ kind === 'reject' ? 'Reject' : kind === 'return' ? 'Return' : kind === 'amount' ? 'Save amount' : 'Approve' }}</button>
+        </div>
+      </form>
+    </div>
+  }
+}

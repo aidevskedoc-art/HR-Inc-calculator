@@ -1,0 +1,238 @@
+@if (error()) {
+  <div class="alert error">{{ error() }} <button type="button" class="btn sm" (click)="load()">Try again</button></div>
+}
+
+<div class="grid grid-cols-12 gap-4">
+  <!-- ───── Hero ───── -->
+  <section class="hero hero-band col-span-12 xl:col-span-8">
+    <div class="hero-top">
+      <span class="pill"><span class="live-dot"></span>{{ roleLabel() }} · {{ today }}</span>
+    </div>
+    <h1>{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}</h1>
+    <p class="hero-sub">
+      Here is where every premium claim stands today.
+      @if (readyCount()) { <b>{{ readyCount() }}</b> {{ readyCount() === 1 ? 'is' : 'are' }} ready {{ hrOnly() ? 'for you to confirm' : 'to send to Audit' }}. }
+    </p>
+    <div class="hero-foot">
+      <div class="payout">
+        <span class="icon-tile"><app-icon name="calendar" /></span>
+        <span>
+          <small>Next payout</small>
+          <b>{{ nextPayout() }}</b>
+          @if (payoutDays(); as d) { <em>in {{ d }} day{{ d === 1 ? '' : 's' }}</em> }
+        </span>
+      </div>
+      <div class="hero-actions">
+        @if (canUpload()) {
+          <a class="btn primary lg" routerLink="/upload"><app-icon name="cloud-upload" />Upload policies</a>
+          <a class="btn lg glass-btn" routerLink="/upload" [queryParams]="{ tab: 'claims' }"><app-icon name="file-input" />Import Darwinbox</a>
+        } @else {
+          <a class="btn primary lg" routerLink="/claims"><app-icon name="layout-grid" />Open the claims board</a>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ───── Your next step ───── -->
+  <section class="card next col-span-12 md:col-span-6 xl:col-span-4 edge-hover">
+    <div class="card-head">
+      <span class="icon-tile sm"><app-icon name="zap" /></span>
+      <h2>Your next step</h2>
+    </div>
+    @if (nextSteps().length) {
+      @let first = nextSteps()[0];
+      <a class="step-main" [routerLink]="first.link">
+        <span class="big num" [countUp]="first.count"></span>
+        <span class="txt">{{ first.text }}</span>
+        <span class="go"><app-icon name="arrow-right" /></span>
+      </a>
+      @for (l of nextSteps().slice(1, 4); track l.text; let i = $index) {
+        <a class="step" [routerLink]="l.link" [attr.data-tone]="l.tone" [style.--i]="i + 1">
+          <app-icon [name]="l.icon" />
+          <span><b>{{ l.count }}</b> {{ l.text }}</span>
+          <app-icon name="chevron-right" class="chev" />
+        </a>
+      }
+    } @else {
+      <div class="clear">
+        <span class="icon-tile ok lg"><app-icon name="check" /></span>
+        <b>All clear</b>
+        <span class="muted">Nothing is waiting for you right now.</span>
+      </div>
+    }
+  </section>
+
+  <!-- ───── KPI cards ───── -->
+  <app-stat-card class="col-span-12 sm:col-span-6 xl:col-span-3" label="Total claims" icon="inbox" [index]="0"
+    [count]="summary()?.claims ?? null" [loading]="loading()" [spark]="sparkClaims()" link="/claims"
+    [hint]="(by().UPLOADED ?? 0) + ' waiting for documents · ' + (by().VERIFY ?? 0) + ' to verify'" />
+  <app-stat-card class="col-span-12 sm:col-span-6 xl:col-span-3" label="Eligible amount" icon="indian-rupee" tone="ok" [index]="1"
+    [amount]="summary()?.eligible ?? null" [loading]="loading()" [spark]="sparkAmount()" link="/reports"
+    [hint]="eligibleHint()" />
+  @if (hrOnly()) {
+    <app-stat-card class="col-span-12 sm:col-span-6 xl:col-span-3" label="Ready to confirm" icon="square-check" tone="info" [index]="2"
+      [count]="summary() ? readyCount() : null" [loading]="loading()" link="/claims" hint="Calculated · HR checks and confirms" />
+    <app-stat-card class="col-span-12 sm:col-span-6 xl:col-span-3" label="Waiting for payout" icon="wallet" tone="warn" [index]="3"
+      [count]="summary() ? (by().APPROVED ?? 0) : null" [loading]="loading()" link="/payouts" hint="Confirmed · next payout batch" />
+  } @else {
+    <app-stat-card class="col-span-12 sm:col-span-6 xl:col-span-3" label="Pending audit" icon="badge-check" tone="info" [index]="2"
+      [count]="summary()?.pending_audit ?? null" [loading]="loading()" link="/audit" hint="With Internal Audit" />
+    <app-stat-card class="col-span-12 sm:col-span-6 xl:col-span-3" label="Excess flagged" icon="triangle-alert" tone="bad" [index]="3"
+      [amount]="summary()?.excess ?? null" [loading]="loading()" hint="HR amount above Audit amount" />
+  }
+
+  <!-- ───── Amount by month ───── -->
+  <section class="card col-span-12 xl:col-span-8 rise" style="--i: 4">
+    <div class="card-head">
+      <span class="icon-tile sm"><app-icon name="chart-line" /></span>
+      <div>
+        <h2>Eligible amount by month</h2>
+        <span class="sub">Last 12 months · line = amount, bars = claims</span>
+      </div>
+    </div>
+    @if (monthly(); as m) {
+      <p-chart type="bar" [data]="m.data" [options]="m.options" height="270px" ariaLabel="Eligible amount and claims by month" />
+    } @else {
+      <div class="skel" style="height: 270px"></div>
+    }
+  </section>
+
+  <!-- ───── Claims by stage ───── -->
+  <section class="card col-span-12 md:col-span-6 xl:col-span-4 rise" style="--i: 5">
+    <div class="card-head">
+      <span class="icon-tile sm info"><app-icon name="chart-pie" /></span>
+      <h2>Claims by stage</h2>
+    </div>
+    @if (stageChart(); as s) {
+      <div class="donut">
+        <p-chart type="doughnut" [data]="s.data" [options]="s.options" height="190px" ariaLabel="Claims by stage" />
+        <div class="donut-mid">
+          <b class="num" [countUp]="stages().total"></b>
+          <small>open & closed</small>
+        </div>
+      </div>
+      <ul class="legend">
+        @for (r of stages().rows; track r.label; let i = $index) {
+          <li><i [style.background]="s.colours[i]"></i><span>{{ r.label }}</span><b class="num">{{ r.n }}</b></li>
+        }
+      </ul>
+    } @else {
+      <div class="skel" style="height: 260px"></div>
+    }
+  </section>
+
+  <!-- ───── Smart insights ───── -->
+  <section class="card insights col-span-12 xl:col-span-6 rise" style="--i: 6">
+    <div class="card-head">
+      <span class="icon-tile sm spark"><app-icon name="sparkles" /></span>
+      <div>
+        <h2>Smart insights</h2>
+        <span class="sub">Automatic checks on today's claims</span>
+      </div>
+    </div>
+    @if (insights(); as ins) {
+      <ul class="ins-list">
+        @for (l of ins.insights; track l.text; let i = $index) {
+          <li [attr.data-tone]="l.tone" [style.--i]="i">
+            <span class="ins-ico"><app-icon [name]="l.icon" /></span>
+            <span class="ins-txt">{{ l.text }}</span>
+            <a class="btn sm ghost" [routerLink]="l.link" [attr.aria-label]="'Open: ' + l.text">Open<app-icon name="arrow-right" /></a>
+          </li>
+        }
+      </ul>
+    } @else {
+      @for (i of [0, 1, 2]; track i) { <div class="skel" style="height: 44px; margin-bottom: 8px"></div> }
+    }
+  </section>
+
+  <!-- ───── Reading quality ───── -->
+  <section class="card quality col-span-12 sm:col-span-6 xl:col-span-3 rise" style="--i: 7">
+    <div class="card-head">
+      <span class="icon-tile sm"><app-icon name="cpu" /></span>
+      <h2>Reading quality</h2>
+    </div>
+    @if (reading(); as r) {
+      <div class="ring-wrap">
+        <app-progress-ring [value]="r.avgConfidence ?? 0" [text]="r.avgConfidence === null ? '—' : null" label="avg confidence" [size]="124" />
+      </div>
+      <dl class="q-stats">
+        <div><dt>Files read</dt><dd class="num">{{ r.documents }}</dd></div>
+        <div><dt>Scans (OCR)</dt><dd class="num">{{ ocrShare() }}%</dd></div>
+        <div><dt>Typed by hand</dt><dd class="num" [class.warn]="r.needsManual > 0">{{ r.needsManual }}</dd></div>
+      </dl>
+    } @else {
+      <div class="skel" style="height: 200px"></div>
+    }
+  </section>
+
+  <!-- ───── Top insurers ───── -->
+  <section class="card col-span-12 sm:col-span-6 xl:col-span-3 rise" style="--i: 8">
+    <div class="card-head">
+      <span class="icon-tile sm info"><app-icon name="building-2" /></span>
+      <h2>Top insurers</h2>
+    </div>
+    @if (insights()) {
+      <ul class="bars">
+        @for (i of insurers(); track i.insurer; let n = $index) {
+          <li [style.--i]="n">
+            <div class="bar-top"><span class="ins-name" [title]="i.insurer">{{ i.insurer }}</span><b class="num">{{ i.policies }}</b></div>
+            <div class="track"><span [style.width.%]="i.pct"></span></div>
+          </li>
+        } @empty {
+          <li class="muted">No policy read yet.</li>
+        }
+      </ul>
+    } @else {
+      <div class="skel" style="height: 200px"></div>
+    }
+  </section>
+
+  <!-- ───── Amount by unit ───── -->
+  <section class="card col-span-12 xl:col-span-5 rise" style="--i: 9">
+    <div class="card-head">
+      <span class="icon-tile sm ok"><app-icon name="network" /></span>
+      <div>
+        <h2>Eligible amount by unit</h2>
+        <span class="sub">Claims not rejected</span>
+      </div>
+    </div>
+    @if (unitChart(); as u) {
+      <p-chart type="bar" [data]="u.data" [options]="u.options" [height]="u.height + 'px'" ariaLabel="Eligible amount by unit" />
+    } @else if (insights()) {
+      <p class="muted">No claims yet.</p>
+    } @else {
+      <div class="skel" style="height: 180px"></div>
+    }
+  </section>
+
+  <!-- ───── Recent activity ───── -->
+  <section class="card col-span-12 xl:col-span-7 rise" style="--i: 10">
+    <div class="card-head">
+      <span class="icon-tile sm warn"><app-icon name="history" /></span>
+      <h2>Recent activity</h2>
+      <a class="end btn sm ghost" routerLink="/claims">All claims<app-icon name="arrow-right" /></a>
+    </div>
+    @if (!loading()) {
+      <ol class="timeline">
+        @for (c of recent(); track c.id; let i = $index) {
+          <li [style.--i]="i">
+            <a [routerLink]="['/claims', c.id]">
+              <span class="avatar-chip">{{ initials(c.employee.fullName) }}</span>
+              <span class="who">
+                <b>{{ c.employee.fullName }}</b>
+                <small><span class="eid">{{ c.employee.employeeId }}</span> · {{ c.claimNo }}</small>
+              </span>
+              <app-status [status]="c.status" />
+              <span class="amt num">{{ (c.finalAmount ?? c.hrAmount) | inr }}</span>
+              <span class="when">{{ ago(c.updatedAt) }}</span>
+            </a>
+          </li>
+        } @empty {
+          <li class="muted">No claims yet. Import the Darwinbox Excel or upload policy files to start.</li>
+        }
+      </ol>
+    } @else {
+      @for (i of [0, 1, 2, 3]; track i) { <div class="skel" style="height: 40px; margin-bottom: 8px"></div> }
+    }
+  </section>
+</div>

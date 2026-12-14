@@ -1,0 +1,30 @@
+# Dependencies and builds
+node_modules/
+dist/
+out-tsc/
+.angular/
+coverage/
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Employee data — never commit (health and personal data)
+backend/storage/
+backend/uploads/
+backend/test-fixtures/real/
+*.xlsx
+*.xls
+*.csv
+!backend/test-fixtures/anonymised/**
+
+# Logs and OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

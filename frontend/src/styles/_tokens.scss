@@ -1,0 +1,150 @@
+// Scales (size, shape, motion) and the old variable names screens use.
+//
+// COLOURS ARE NOT HERE: every colour value lives in src/tailwind.css (the client's design prompt tokens,
+// dark by default, light under [data-theme='light']). The names below only point at those tokens, so a
+// screen written with var(--primary) or var(--surface-2) follows the design and light/dark automatically.
+//
+// Switches on <html>, set before the first paint by applyStoredTheme() (core/services/theme.service.ts):
+//   data-theme = dark | light · data-density = comfortable | compact · data-motion = on | off · data-nav = full | rail
+
+// ───────────────────────── Scales ─────────────────────────
+:root {
+  // Shape (prompt: cards 12, controls 8)
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  // Spacing
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  // Controls and density (prompt: buttons 38 / small 32, inputs 40)
+  --ctl-h: 38px;
+  --ctl-h-sm: 32px;
+  --ctl-h-lg: 44px;
+  --input-h: 40px;
+  --cell-y: 11px;
+  --cell-x: 14px;
+  --card-pad: 20px 22px;
+
+  // Type (prompt: one family, base 15px / 1.5)
+  --font: var(--font-sans);
+  --font-display: var(--font-sans);
+  --mono: var(--font-mono);
+  --fs-base: 15px;
+
+  // Motion (prompt: 150 ms transitions, 150–200 ms page changes)
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-1: 150ms;
+  --dur-2: 200ms;
+  --dur-3: 350ms;
+  --stagger: 40ms;
+
+  // Layout (prompt: sidebar 264 / rail 72, content max 1440, padding 28)
+  --sidebar-width: 264px;
+  --sidebar-collapsed: 72px;
+  --content-max: 1440px;
+  --content-pad: 28px;
+}
+
+:root[data-density='compact'] {
+  --ctl-h: 34px;
+  --ctl-h-sm: 28px;
+  --ctl-h-lg: 40px;
+  --input-h: 36px;
+  --cell-y: 7px;
+  --cell-x: 11px;
+  --card-pad: 14px 16px;
+}
+
+@media (max-width: 1366px) {
+  :root {
+    --content-pad: 22px;
+  }
+}
+@media (max-width: 640px) {
+  :root {
+    --content-pad: 14px;
+    --card-pad: 16px;
+  }
+}
+
+// ───────────────────────── Old names → design tokens ─────────────────────────
+:root {
+  --bg: var(--color-bg);
+  --bg-soft: var(--color-surface);
+  --surface: var(--color-surface);
+  --surface-2: var(--color-well);
+  --surface-3: var(--color-line);
+  --border: var(--color-line);
+  --border-strong: var(--color-line-strong);
+  --border-hover: var(--color-line-hover);
+  --hairline-top: var(--glass-highlight);
+
+  --ink-strong: var(--color-ink-strong);
+  --ink: var(--color-ink);
+  --ink-2: var(--color-ink-2);
+  --muted: var(--color-muted);
+  --faint: var(--color-faint);
+
+  --primary: var(--link);
+  --primary-hover: var(--color-accent-strong);
+  --primary-contrast: var(--on-accent);
+  --primary-50: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  --primary-100: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  --brand: var(--color-accent);
+  --brand-2: var(--color-cyan);
+
+  --accent: var(--color-ok);
+  --accent-50: color-mix(in srgb, var(--color-ok) 12%, transparent);
+  --ok: var(--color-ok);
+  --ok-50: color-mix(in srgb, var(--color-ok) 12%, transparent);
+  --warn: var(--color-warn);
+  --warn-50: color-mix(in srgb, var(--color-warn) 12%, transparent);
+  --danger: var(--color-issue);
+  --danger-50: color-mix(in srgb, var(--color-issue) 12%, transparent);
+  --info: var(--color-cyan);
+  --info-50: color-mix(in srgb, var(--color-cyan) 12%, transparent);
+  --na: var(--color-na);
+  --audit: var(--color-accent-strong);
+
+  // The old brand scale, now one electric blue
+  --b-50: color-mix(in srgb, var(--color-accent) 6%, transparent);
+  --b-100: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  --b-200: color-mix(in srgb, var(--color-accent) 24%, transparent);
+  --b-300: var(--color-accent-strong);
+  --b-400: var(--color-accent);
+  --b-500: var(--color-accent);
+  --b-600: var(--color-btn);
+  --b-700: var(--color-btn-2);
+  --b-800: var(--color-btn-2);
+  --b-900: var(--color-btn-2);
+  --b2: var(--color-cyan);
+  --b2-bright: var(--color-cyan);
+  --b-ink: var(--link);
+
+  // Gradients (prompt: button #2f6bff → #1d4fd6 top to bottom; titles ink-strong → accent-strong at 95°)
+  --grad: linear-gradient(135deg, var(--color-btn) 0%, var(--color-accent) 55%, var(--color-cyan) 100%);
+  --grad-btn: linear-gradient(180deg, var(--color-btn), var(--color-btn-2));
+  --grad-text: linear-gradient(95deg, var(--title-from) 35%, var(--title-to) 100%);
+
+  // Shadows and glows
+  --shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+  --glow: var(--btn-glow);
+  --glow-sm: 0 0 14px -2px color-mix(in srgb, var(--color-accent) 70%, transparent);
+  --grid-line: color-mix(in srgb, var(--color-accent) 7%, transparent);
+}
+
+// Animated border angle for the "electric edge" (see _motion.scss)
+@property --edge-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}

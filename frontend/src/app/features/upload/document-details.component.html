@@ -1,0 +1,174 @@
+<div class="dd">
+  <header class="dd-head">
+    <span class="icon-tile sm"><app-icon [name]="doc()?.mimeType === 'application/pdf' || !doc() ? 'file-text' : 'image'" /></span>
+    <div class="dd-title">
+      <span class="eyebrow">Policy document</span>
+      <h2 id="dd-title">{{ doc()?.name ?? 'Opening…' }}</h2>
+    </div>
+    @if (doc(); as d) {
+      <span [class]="'tag ' + (info()?.tone ?? 'muted')">{{ info()?.label ?? d.status }}</span>
+    }
+    <span class="grow"></span>
+    <button type="button" class="btn sm" (click)="download()"><app-icon name="download" /> <span class="hide-xs">Download</span></button>
+    @if (fileUrl()) {
+      <a class="btn sm" [href]="fileUrl()" target="_blank" rel="noopener" aria-label="Open the file in a new tab" title="Open the file in a new tab"><app-icon name="external-link" /></a>
+    }
+    <button type="button" class="btn sm" (click)="ref.close()" aria-label="Close" title="Close (Esc)"><app-icon name="x" /></button>
+  </header>
+
+  <div class="dd-body">
+    <!-- What the app read -->
+    <section class="dd-info" aria-label="What the app read from this file">
+      @if (error(); as e) {
+        <div class="alert error"><app-icon name="circle-alert" /> {{ e }}</div>
+      } @else if (doc(); as d) {
+        <!-- Where it stands -->
+        @if (d.employee) {
+          <dl class="kv where">
+            <dt>Employee</dt>
+            <dd><a [routerLink]="['/employees', d.employee.id]" (click)="ref.close()"><span class="eid">{{ d.employee.employeeId }}</span> {{ d.employee.fullName }}</a></dd>
+            @if (d.claim; as c) {
+              <dt>Claim</dt>
+              <dd><a [routerLink]="['/claims', c.id]" (click)="ref.close()">{{ c.claimNo }}</a> <app-status [status]="c.status" /></dd>
+            }
+          </dl>
+        } @else if (unlinked()) {
+          <div class="alert warn" role="status">
+            <b>No employee found for this policy yet.</b>
+            @if (d.linkHelp?.why?.length) {
+              <ul class="why">
+                @for (w of d.linkHelp!.why; track $index) { <li>{{ w }}</li> }
+              </ul>
+            }
+          </div>
+        } @else if (d.status === 'DUPLICATE') {
+          <div class="alert"><app-icon name="copy" /> A copy of an earlier upload: the first copy is the one that is used.</div>
+        }
+
+        @if (d.notes?.length) {
+          <ul class="notes">
+            @for (n of d.notes; track $index) { <li><app-icon name="info" /> {{ n }}</li> }
+          </ul>
+        }
+
+        <!-- The policy as read -->
+        <div class="section-title">
+          <app-icon name="shield-check" /> Policy details
+          @if (d.policy?.source === 'COMPANY') { <span class="tag info">Company policy</span> }
+        </div>
+        @if (d.policy) {
+          <dl class="kv">
+            @for (r of policyRows(); track r.key) {
+              <dt>{{ r.label }}</dt>
+              <dd [class.empty]="r.empty" [class.mono]="r.mono" [class.strong]="r.strong">
+                @if (r.empty) { Not read }
+                @else if (r.date) { {{ r.date | day }} }
+                @else if (r.money) { {{ r.money | inr: (r.decimals ?? 0) }} }
+                @else { {{ r.text }} }
+                @if (r.check && !r.empty) { <span class="tag warn sm-tag" title="The reader was not sure of this value: compare it with the file">Check</span> }
+              </dd>
+            }
+          </dl>
+          @if (d.policy.members.length) {
+            <div class="section-title"><app-icon name="users" /> Insured members ({{ d.policy.members.length }})</div>
+            <div class="tbl-wrap">
+              <table class="tbl members">
+                <thead><tr><th>Name</th><th>Relation</th><th>Date of birth</th><th class="r">Age</th></tr></thead>
+                <tbody>
+                  @for (m of d.policy.members; track $index) {
+                    <tr>
+                      <td>{{ m.name }}</td>
+                      <td>{{ m.relation ? (m.relation | humanise) : '—' }}</td>
+                      <td>{{ m.dob ? (m.dob | day) : '—' }}</td>
+                      <td class="r">{{ m.age ?? '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="muted">No insured members could be read.</p>
+          }
+        } @else {
+          <div class="empty small">
+            <div class="icon"><app-icon [name]="d.status === 'UPLOADED' ? 'loader' : 'file'" /></div>
+            @if (d.status === 'UPLOADED') { Still being read. Close and look again in a moment. }
+            @else if (d.status === 'DUPLICATE') { Not read again: see the first copy. }
+            @else { Nothing could be read from this file. Compare with the file on the right. }
+          </div>
+        }
+
+        <!-- Choosing the employee (Admin/HR) -->
+        @if (unlinked() && data.canLink) {
+          <div class="section-title"><app-icon name="user-plus" /> Who is this policy for?</div>
+          @if (d.linkHelp?.person?.name; as name) {
+            <p class="person">The policy is for <b>{{ name }}</b>{{ bornText(d.linkHelp?.person?.dob, ', born ') }}.</p>
+          }
+          @if (d.linkHelp?.candidates?.length) {
+            <p class="muted small-note">Possible employees from the master. Check against the policy, then press Link.</p>
+            <ul class="cands" aria-label="Possible employees">
+              @for (c of d.linkHelp!.candidates; track c.id) {
+                <li class="cand">
+                  <div class="who">
+                    <b><span class="eid">{{ c.employeeId }}</span> {{ c.fullName }}</b>
+                    <span class="meta">{{ metaOf(c.designation, c.department, c.unit) }}{{ bornText(c.dob) }}</span>
+                    <span class="reasons">
+                      @for (r of c.reasons; track r) { <span class="tag" [class.ok]="r !== 'Similar name'" [class.info]="r === 'Similar name'">{{ r }}</span> }
+                      @if (c.employmentStatus !== 'ACTIVE') { <span class="tag warn">{{ c.employmentStatus | humanise }}</span> }
+                    </span>
+                  </div>
+                  <button type="button" class="btn primary sm" (click)="link(c)" [disabled]="linking() !== null">
+                    <app-icon [name]="linking() === c.id ? 'loader' : 'link'" /> Link
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else if (d.linkHelp) {
+            <p class="muted small-note">No likely employee in the master. Search below, or import the employee master first.</p>
+          }
+
+          <div class="field search-field">
+            <label for="dd-search">{{ d.linkHelp?.candidates?.length ? 'Someone else? Search the master' : 'Search the master' }}</label>
+            <input #searchBox id="dd-search" name="dd-search" type="search" [(ngModel)]="query" (ngModelChange)="onSearch()"
+                   placeholder="Name or employee ID" autocomplete="off" />
+          </div>
+          @if (results(); as list) {
+            <ul class="cands" aria-label="Search results">
+              @for (e of list; track e.id) {
+                <li class="cand">
+                  <div class="who">
+                    <b><span class="eid">{{ e.employeeId }}</span> {{ e.fullName }}</b>
+                    <span class="meta">{{ metaOf(e.designation, e.department, e.unit?.name) }}{{ bornText(e.dob) }}</span>
+                  </div>
+                  <button type="button" class="btn sm" (click)="link(e)" [disabled]="linking() !== null">
+                    <app-icon [name]="linking() === e.id ? 'loader' : 'link'" /> Link
+                  </button>
+                </li>
+              } @empty {
+                <li class="muted small-note">No employee found for "{{ query.trim() }}".</li>
+              }
+            </ul>
+          }
+        }
+      } @else {
+        <div class="skel-list" aria-hidden="true">
+          <span class="skel w60"></span><span class="skel w90"></span><span class="skel w75"></span>
+          <span class="skel w90"></span><span class="skel w60"></span>
+        </div>
+      }
+    </section>
+
+    <!-- The file itself -->
+    <section class="dd-file" aria-label="The file">
+      @if (fileLoading()) {
+        <div class="empty"><div class="icon"><app-icon name="loader" /></div>Opening the file…</div>
+      } @else if (fileError(); as e) {
+        <div class="empty"><div class="icon"><app-icon name="circle-alert" /></div>{{ e }}</div>
+      } @else if (fileKind() === 'pdf') {
+        <iframe [src]="fileUrl()" title="The policy file"></iframe>
+      } @else {
+        <div class="img-wrap"><img [src]="fileUrl()" alt="The policy file (image)" /></div>
+      }
+    </section>
+  </div>
+</div>

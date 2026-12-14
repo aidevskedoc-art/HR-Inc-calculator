@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediClaim Reimburse — UI Concept</title>
+<style>
+:root{
+  --bg:#F4F8F7; --bg-soft:#EAF2F0; --surface:#FFFFFF; --surface-2:#F8FBFA;
+  --border:#DCE7E4; --border-strong:#C3D4D0;
+  --ink:#0F172A; --ink-2:#334155; --muted:#64748B;
+  --primary:#0F766E; --primary-600:#0D6560; --primary-50:#E6F4F2; --primary-100:#CCEAE6;
+  --accent:#10B981; --accent-50:#E7F8F1;
+  --warn:#B45309; --warn-50:#FEF3E2; --danger:#B91C1C; --danger-50:#FDECEC;
+  --info:#0369A1; --info-50:#E6F2FA;
+  --rail:#0B3B37; --rail-ink:#A7D7D0; --rail-active:#14B8A6;
+  --shadow:0 1px 2px rgba(15,23,42,.05),0 4px 14px rgba(15,118,110,.06);
+  --shadow-lg:0 20px 50px rgba(15,23,42,.18);
+  --radius:12px; --radius-sm:8px;
+  --mono:ui-monospace,"Cascadia Mono","Consolas",monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#0A1214; --bg-soft:#0F1A1D; --surface:#111D20; --surface-2:#142327;
+  --border:#1F3135; --border-strong:#2A4146;
+  --ink:#E6F1EF; --ink-2:#B8CCC8; --muted:#7F9A96;
+  --primary:#2DD4BF; --primary-600:#5EEAD4; --primary-50:rgba(45,212,191,.10); --primary-100:rgba(45,212,191,.18);
+  --accent:#34D399; --accent-50:rgba(52,211,153,.12);
+  --warn:#FBBF24; --warn-50:rgba(251,191,36,.12); --danger:#F87171; --danger-50:rgba(248,113,113,.12);
+  --info:#7DD3FC; --info-50:rgba(125,211,252,.12);
+  --rail:#071012; --rail-ink:#6E9590; --rail-active:#2DD4BF;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 0 0 1px rgba(45,212,191,.04);
+  --shadow-lg:0 24px 60px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Segoe UI",Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+.app{display:grid;grid-template-columns:68px 1fr;height:100vh}
+
+/* Rail */
+.rail{background:var(--rail);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#14B8A6,#0F766E);display:grid;place-items:center;color:#fff;font-weight:800;margin-bottom:14px;box-shadow:0 6px 18px rgba(20,184,166,.35)}
+.rail button{width:44px;height:44px;border:0;background:transparent;border-radius:12px;color:var(--rail-ink);display:grid;place-items:center;position:relative}
+.rail button:hover{background:rgba(255,255,255,.06);color:#fff}
+.rail button.active{background:rgba(45,212,191,.14);color:var(--rail-active)}
+.rail button.active::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--rail-active)}
+.rail .spacer{flex:1}
+.rail svg{width:21px;height:21px}
+.tip{position:absolute;left:56px;background:var(--ink);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:.15s;z-index:5}
+.rail button:hover .tip{opacity:1}
+
+/* Top bar */
+.main{display:flex;flex-direction:column;min-width:0}
+.topbar{height:60px;display:flex;align-items:center;gap:14px;padding:0 22px;border-bottom:1px solid var(--border);background:var(--surface)}
+.brand{font-weight:700;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+.brand small{display:block;font-weight:500;color:var(--muted);font-size:11.5px;letter-spacing:0}
+.search{flex:1;max-width:520px;margin-left:18px;display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--muted);cursor:text}
+.search:hover{border-color:var(--border-strong)}
+.kbd{margin-left:auto;font-family:var(--mono);font-size:11px;border:1px solid var(--border-strong);border-radius:5px;padding:1px 6px;color:var(--muted);background:var(--surface)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.iconbtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface);display:grid;place-items:center;color:var(--ink-2)}
+.iconbtn svg{width:18px;height:18px}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--primary-100);color:var(--primary);display:grid;place-items:center;font-weight:700;font-size:12.5px}
+.sample{font-size:11px;font-weight:600;color:var(--warn);background:var(--warn-50);padding:3px 8px;border-radius:6px;white-space:nowrap}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+
+.content{flex:1;overflow:auto;padding:22px 26px 30px}
+.screen{display:none}
+.screen.active{display:block;animation:fade .2s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+h1{font-size:21px;letter-spacing:-.02em;margin:0}
+.sub{color:var(--muted);margin-top:2px}
+.head-row{display:flex;align-items:flex-end;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.head-row .actions{margin-left:auto;display:flex;gap:8px}
+.btn{height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface);font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{border-color:var(--border-strong)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#04201D}
+.btn.primary:hover{background:var(--primary-600)}
+.btn svg{width:16px;height:16px}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.kpi .label{color:var(--muted);font-size:12.5px;font-weight:500}
+.kpi .value{font-size:24px;font-weight:700;letter-spacing:-.02em;margin-top:4px}
+.kpi .delta{font-size:12px;margin-top:2px;color:var(--muted)}
+.kpi .delta b{color:var(--accent);font-weight:600}
+.kpi .bar{height:5px;border-radius:5px;background:var(--bg-soft);margin-top:10px;overflow:hidden}
+.kpi .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:5px}
+
+/* Filters */
+.filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;background:var(--surface);padding:3px}
+.seg button{border:0;background:transparent;height:28px;padding:0 11px;border-radius:7px;font-size:12.5px;color:var(--muted);font-weight:500}
+.seg button.on{background:var(--primary-50);color:var(--primary);font-weight:600}
+
+/* Board */
+.board{display:grid;grid-template-columns:repeat(5,minmax(230px,1fr));gap:14px;overflow-x:auto;padding-bottom:6px}
+.col{background:var(--bg-soft);border-radius:var(--radius);padding:10px;min-height:420px}
+.col-h{display:flex;align-items:center;gap:8px;padding:4px 4px 10px;font-weight:600;font-size:13px}
+.col-h .count{margin-left:auto;font-size:11.5px;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:0 8px;line-height:20px}
+.col-h .pip{width:8px;height:8px;border-radius:50%}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px 12px;margin-bottom:9px;box-shadow:var(--shadow);cursor:pointer;transition:transform .12s,border-color .12s}
+.card:hover{transform:translateY(-1px);border-color:var(--primary)}
+.card .row1{display:flex;align-items:center;gap:8px}
+.card .eid{font-family:var(--mono);font-size:11.5px;color:var(--primary);font-weight:600}
+.card .name{font-weight:600;margin:3px 0 1px}
+.card .meta{color:var(--muted);font-size:12px}
+.card .row3{display:flex;align-items:center;justify-content:space-between;margin-top:9px;padding-top:9px;border-top:1px dashed var(--border)}
+.card .amt{font-weight:700}
+.card .amt small{font-weight:500;color:var(--muted);font-size:11px;display:block}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:6px;white-space:nowrap}
+.t-ok{background:var(--accent-50);color:var(--accent)}
+.t-warn{background:var(--warn-50);color:var(--warn)}
+.t-bad{background:var(--danger-50);color:var(--danger)}
+.t-info{background:var(--info-50);color:var(--info)}
+.t-teal{background:var(--primary-50);color:var(--primary)}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.conf{display:inline-flex;gap:2px}
+.conf i{width:5px;height:12px;border-radius:2px;background:var(--border-strong)}
+.conf.c3 i{background:var(--accent)} .conf.c2 i:nth-child(-n+2){background:var(--warn)} .conf.c1 i:first-child{background:var(--danger)}
+
+/* Workspace */
+.crumbs{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px;margin-bottom:8px}
+.crumbs a{color:var(--primary);text-decoration:none;cursor:pointer;font-weight:600}
+.stepper{display:flex;gap:0;margin:14px 0 18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;box-shadow:var(--shadow);overflow-x:auto}
+.step{display:flex;align-items:center;gap:8px;flex:1;min-width:130px;font-size:12.5px;color:var(--muted);font-weight:500}
+.step .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--border-strong);font-size:11px;font-weight:700;flex:none}
+.step.done .n{background:var(--accent);border-color:var(--accent);color:#fff}
+.step.cur .n{border-color:var(--primary);color:var(--primary);box-shadow:0 0 0 4px var(--primary-50)}
+.step.cur{color:var(--ink);font-weight:600}
+.step .ln{flex:1;height:2px;background:var(--border);margin:0 10px}
+.step.done .ln{background:var(--accent)}
+
+.split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.panel-h{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border);font-weight:600}
+.panel-h .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.doc-wrap{background:var(--bg-soft);padding:18px;height:640px;overflow:auto}
+.doc{background:#fff;color:#1f2937;max-width:560px;margin:0 auto;border-radius:4px;box-shadow:0 4px 20px rgba(0,0,0,.12);padding:28px 30px;font-size:11.5px;position:relative}
+.doc h3{text-align:center;margin:0 0 2px;font-size:14px;color:#1e3a8a}
+.doc .c{text-align:center;color:#6b7280;font-size:10.5px}
+.doc table{width:100%;border-collapse:collapse;margin-top:12px}
+.doc td,.doc th{border:1px solid #d1d5db;padding:5px 7px;text-align:left;font-size:10.5px}
+.doc th{background:#f3f4f6}
+.hl{position:relative;background:rgba(20,184,166,.16);outline:2px solid rgba(20,184,166,.7);border-radius:2px}
+.hl.flash{animation:flash 1s ease 2}
+@keyframes flash{50%{background:rgba(20,184,166,.45)}}
+.tabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--border)}
+.tabs button{border:0;background:transparent;padding:11px 12px;font-weight:600;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--primary);border-bottom-color:var(--primary)}
+.tabpane{display:none;padding:14px}
+.tabpane.on{display:block}
+.fields{display:grid;grid-template-columns:1fr;gap:0}
+.f{display:grid;grid-template-columns:150px 1fr auto;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--border);border-radius:6px}
+.f:hover{background:var(--surface-2)}
+.f .k{color:var(--muted);font-size:12.5px}
+.f .v{font-weight:600}
+.f .v input{font:inherit;font-weight:600;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px;padding:3px 6px;width:100%}
+.f .v input:hover,.f .v input:focus{border-color:var(--border-strong);outline:none;background:var(--surface)}
+.f .src{font-size:11px;color:var(--primary);cursor:pointer;font-weight:600;white-space:nowrap}
+.f.low{background:var(--warn-50)}
+.members{width:100%;border-collapse:collapse;margin-top:12px;font-size:12.5px}
+.members th{text-align:left;color:var(--muted);font-weight:500;font-size:11.5px;padding:6px;border-bottom:1px solid var(--border)}
+.members td{padding:7px 6px;border-bottom:1px solid var(--border)}
+.sect{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 6px 4px}
+
+/* Receipt */
+.receipt{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.rline{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:start;padding:10px 14px;border-bottom:1px dashed var(--border)}
+.rline .i{width:22px;height:22px;border-radius:50%;background:var(--primary-50);color:var(--primary);display:grid;place-items:center;font-size:11px;font-weight:700}
+.rline .t{font-weight:600}
+.rline .d{color:var(--muted);font-size:12px;margin-top:1px}
+.rline .a{font-weight:700;text-align:right}
+.rline.minus .a{color:var(--danger)}
+.total{display:flex;align-items:center;justify-content:space-between;padding:16px 14px;background:linear-gradient(135deg,var(--primary-50),var(--accent-50))}
+.total .l{font-weight:600}
+.total .l small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.total .v{font-size:26px;font-weight:800;letter-spacing:-.02em;color:var(--primary)}
+.rulechip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin:10px 2px 0}
+.checks{display:grid;gap:8px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:10px}
+.chk .ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:12px;font-weight:800}
+.chk.ok .ic{background:var(--accent-50);color:var(--accent)}
+.chk.bad .ic{background:var(--danger-50);color:var(--danger)}
+.chk.warn .ic{background:var(--warn-50);color:var(--warn)}
+.chk .t{font-weight:600}
+.chk .d{color:var(--muted);font-size:12px}
+.actionbar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--border);background:var(--surface-2)}
+.actionbar .grow{flex:1;color:var(--muted);font-size:12.5px}
+
+/* Audit table */
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.tbl th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tr:hover td{background:var(--surface-2)}
+.tbl .r{text-align:right}
+.diff{font-weight:700;color:var(--danger)}
+.diff.zero{color:var(--muted);font-weight:500}
+.mini-input{width:100px;text-align:right;font:inherit;font-weight:600;border:1px solid var(--border);border-radius:7px;padding:4px 8px;background:var(--surface);color:var(--ink)}
+.unitbar{display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.unit{flex:1;min-width:170px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow)}
+.unit .n{font-weight:600}
+.unit .s{color:var(--muted);font-size:12px;margin-top:2px}
+.unit .p{height:6px;border-radius:6px;background:var(--bg-soft);margin-top:9px;overflow:hidden}
+.unit .p i{display:block;height:100%;background:var(--primary)}
+
+/* Palette */
+.overlay{position:fixed;inset:0;background:rgba(8,20,22,.45);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:50}
+.overlay.on{display:flex}
+.palette{width:min(620px,92vw);background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-lg);overflow:hidden}
+.palette input{width:100%;border:0;border-bottom:1px solid var(--border);padding:16px 18px;font:inherit;font-size:15px;background:transparent;color:var(--ink);outline:none}
+.pal-g{padding:8px}
+.pal-g .gh{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:8px 10px 4px}
+.pal-i{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer}
+.pal-i:hover,.pal-i.sel{background:var(--primary-50)}
+.pal-i .k2{margin-left:auto;color:var(--muted);font-size:12px}
+
+@media (max-width:1100px){.split{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:640px){.brand small,.chip.hide-sm,.sample{display:none}.content{padding:16px}.app{grid-template-columns:56px 1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Icon rail -->
+  <nav class="rail" aria-label="Main">
+    <div class="logo">₹</div>
+    <button class="active" data-go="pipeline" aria-label="Claims pipeline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg><span class="tip">Claims pipeline</span></button>
+    <button data-go="workspace" aria-label="Claim workspace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span class="tip">Claim workspace</span></button>
+    <button data-go="audit" aria-label="Audit review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5L16 9.5"/></svg><span class="tip">Audit review</span></button>
+    <button aria-label="Payout batches"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span class="tip">Payout batches</span></button>
+    <button aria-label="Employees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.8 2.7 2.5 3 5.2"/></svg><span class="tip">Employee 360</span></button>
+    <button aria-label="Reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tip">Reports</span></button>
+    <div class="spacer"></div>
+    <button aria-label="Rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h10M4 12h16M4 18h7"/><circle cx="17" cy="6" r="2.2"/><circle cx="14" cy="18" r="2.2"/></svg><span class="tip">Rule sets v1.0</span></button>
+    <button aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="tip">Settings</span></button>
+  </nav>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="brand">MediClaim Reimburse<small>Corporate HR · Insurance Reimbursement</small></div>
+      <div class="search" id="openPalette" role="button" tabindex="0">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        Search employee, policy no, claim…
+        <span class="kbd">Ctrl K</span>
+      </div>
+      <div class="top-right">
+        <span class="sample">Concept · sample data</span>
+        <span class="chip hide-sm"><span class="dot"></span>Next payout: Jan 2027</span>
+        <span class="chip hide-sm">Unit: All ▾</span>
+        <button class="iconbtn" id="themeBtn" aria-label="Toggle theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+        <div class="avatar">HR</div>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ============ PIPELINE ============ -->
+      <section class="screen active" id="s-pipeline">
+        <div class="head-row">
+          <div><h1>Claims pipeline</h1><div class="sub">Q4 claim cycle · rule set <b>Mediclaim Policy v1.0</b></div></div>
+          <div class="actions">
+            <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v4H4zM6 8v12h12V8"/></svg>Import Darwinbox claims</button>
+            <button class="btn primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Upload policies</button>
+          </div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi"><div class="label">Claims this cycle</div><div class="value num">62</div><div class="delta"><b>+14</b> since last week</div><div class="bar"><i style="width:72%"></i></div></div>
+          <div class="kpi"><div class="label">Eligible amount</div><div class="value num">₹4,16,818</div><div class="delta">of ₹18,59,168 premiums</div><div class="bar"><i style="width:22%"></i></div></div>
+          <div class="kpi"><div class="label">Pending audit</div><div class="value num">12</div><div class="delta">oldest 3 days</div><div class="bar"><i style="width:30%"></i></div></div>
+          <div class="kpi"><div class="label">Excess flagged</div><div class="value num" style="color:var(--danger)">₹51,143</div><div class="delta">HR vs Audit difference</div><div class="bar"><i style="width:12%;background:var(--danger)"></i></div></div>
+        </div>
+
+        <div class="filters">
+          <div class="seg"><button class="on">All</button><button>Self policy</button><button>Company policy</button></div>
+          <div class="seg"><button class="on">All coverage</button><button>Without parents</button><button>With parents</button></div>
+          <div class="seg"><button class="on">Any</button><button>Needs attention</button><button>OCR</button></div>
+        </div>
+
+        <div class="board" id="board"></div>
+      </section>
+
+      <!-- ============ WORKSPACE ============ -->
+      <section class="screen" id="s-workspace">
+        <div class="crumbs"><a data-go="pipeline">Claims pipeline</a> / <span>Calculated</span> / <b style="color:var(--ink)">EMP-2031 · Ravi Teja K</b></div>
+        <div class="head-row">
+          <div><h1>Claim CLM-2026-0412</h1><div class="sub">Self policy · Family cover with parents · submitted via Darwinbox on 14-Nov-2026</div></div>
+          <div class="actions"><span class="tag t-teal" style="height:28px;padding:0 10px">Unit · Hitech City</span><span class="tag t-info" style="height:28px;padding:0 10px">Payout · Jan 2027</span></div>
+        </div>
+
+        <div class="stepper">
+          <div class="step done"><span class="n">✓</span>Uploaded<span class="ln"></span></div>
+          <div class="step done"><span class="n">✓</span>Fields verified<span class="ln"></span></div>
+          <div class="step cur"><span class="n">3</span>Calculated<span class="ln"></span></div>
+          <div class="step"><span class="n">4</span>Audit<span class="ln"></span></div>
+          <div class="step"><span class="n">5</span>Payout</div>
+        </div>
+
+        <div class="split">
+          <div class="panel">
+            <div class="panel-h">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+              EMP-2031_Nov26.pdf <span class="tag t-ok">Text PDF</span>
+              <div class="r"><span class="sub" style="margin:0">Page 2 / 6</span><button class="iconbtn" aria-label="Zoom">＋</button><button class="iconbtn" aria-label="Zoom out">－</button></div>
+            </div>
+            <div class="doc-wrap">
+              <div class="doc">
+                <h3>SAMPLE GENERAL INSURANCE CO. LTD.</h3>
+                <div class="c">Family Health Optima · Policy Schedule</div>
+                <table>
+                  <tr><th>Policy Number</th><td><span class="hl" id="hl-pno">2856 2074 1190 3301</span></td><th>Policy Period</th><td><span class="hl" id="hl-period">15/10/2026 – 14/10/2027</span></td></tr>
+                  <tr><th>Policyholder</th><td colspan="3"><span class="hl" id="hl-holder">RAVI TEJA K</span></td></tr>
+                  <tr><th>Plan</th><td>Optima Restore Floater</td><th>Sum Insured</th><td>₹10,00,000</td></tr>
+                </table>
+                <table>
+                  <tr><th>#</th><th>Insured</th><th>Relation</th><th>DOB / Age</th><th>Gender</th></tr>
+                  <tr><td>1</td><td>Ravi Teja K</td><td>Self</td><td>12/03/1990 · 36</td><td>M</td></tr>
+                  <tr><td>2</td><td>Sravani K</td><td>Spouse</td><td>05/08/1993 · 33</td><td>F</td></tr>
+                  <tr><td>3</td><td>Narasimha K</td><td>Father</td><td><span class="hl" id="hl-age">02/01/1958 · 68</span></td><td>M</td></tr>
+                  <tr><td>4</td><td>Lakshmi K</td><td>Mother</td><td>19/07/1962 · 64</td><td>F</td></tr>
+                </table>
+                <table>
+                  <tr><th>Basic Premium</th><td class="num">₹41,320.00</td></tr>
+                  <tr><th>Family Discount</th><td class="num">₹2,066.00</td></tr>
+                  <tr><th>Net Premium</th><td class="num">₹39,254.00</td></tr>
+                  <tr><th>GST (18%)</th><td class="num">₹7,065.72</td></tr>
+                  <tr><th>Total Premium</th><td class="num"><span class="hl" id="hl-prem"><b>₹46,320.00</b></span></td></tr>
+                </table>
+                <p style="color:#9ca3af;font-size:10px;margin-top:14px">Sample document for UI concept only. Not a real policy.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="tabs" role="tablist">
+              <button class="on" data-tab="calc">Calculation</button>
+              <button data-tab="fields">Extracted fields <span class="tag t-warn" style="margin-left:4px">1 low</span></button>
+              <button data-tab="checks">Eligibility checks</button>
+              <button data-tab="hist">History</button>
+            </div>
+
+            <div class="tabpane on" id="t-calc">
+              <div class="receipt">
+                <div class="rline"><span class="i">1</span><div><div class="t">Total premium paid</div><div class="d">From policy schedule · incl. GST</div></div><div class="a num">₹46,320.00</div></div>
+                <div class="rline"><span class="i">2</span><div><div class="t">Annual premium</div><div class="d">Policy tenure 1 year → ÷ 1</div></div><div class="a num">₹46,320.00</div></div>
+                <div class="rline"><span class="i">3</span><div><div class="t">Coverage &amp; slab</div><div class="d">With parents · eldest parent age 68 → slab “66 &amp; above”</div></div><div class="a"><span class="tag t-teal">Cap ₹25,000</span></div></div>
+                <div class="rline"><span class="i">4</span><div><div class="t">50% of annual premium</div><div class="d">₹46,320.00 × 50%</div></div><div class="a num">₹23,160.00</div></div>
+                <div class="rline"><span class="i">5</span><div><div class="t">Lower of 50% and cap</div><div class="d">min(₹23,160.00, ₹25,000.00)</div></div><div class="a num">₹23,160.00</div></div>
+                <div class="rline"><span class="i">6</span><div><div class="t">Proration</div><div class="d">Not a new joiner (DOJ 2019) · no company→self move</div></div><div class="a num">× 1.00</div></div>
+                <div class="rline minus"><span class="i">7</span><div><div class="t">Less already paid</div><div class="d">No earlier payment for this policy year</div></div><div class="a num">− ₹0.00</div></div>
+                <div class="total"><div class="l">Eligible reimbursement<small>Payable in Jan 2027 payroll</small></div><div class="v num">₹23,160.00</div></div>
+              </div>
+              <div class="rulechip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Rule set Mediclaim Policy v1.0 (effective 01-Apr-2026) · calculated 08-Dec-2026 11:42 · snapshot saved</div>
+            </div>
+
+            <div class="tabpane" id="t-fields">
+              <div class="fields">
+                <div class="f"><span class="k">Policyholder</span><span class="v"><input value="Ravi Teja K"></span><span class="src" data-hl="hl-holder">p.2 ↗</span></div>
+                <div class="f"><span class="k">Employee match</span><span class="v">EMP-2031 · Ravi Teja K <span class="tag t-ok">File name</span></span><span class="conf c3"><i></i><i></i><i></i></span></div>
+                <div class="f"><span class="k">Policy number</span><span class="v"><input value="2856 2074 1190 3301"></span><span class="src" data-hl="hl-pno">p.2 ↗</span></div>
+                <div class="f"><span class="k">Policy period</span><span class="v"><input value="15-Oct-2026 → 14-Oct-2027"></span><span class="src" data-hl="hl-period">p.2 ↗</span></div>
+                <div class="f"><span class="k">Total premium</span><span class="v"><input class="num" value="₹46,320.00"></span><span class="src" data-hl="hl-prem">p.2 ↗</span></div>
+                <div class="f low"><span class="k">Eldest parent age</span><span class="v"><input value="68"> </span><span class="src" data-hl="hl-age">p.2 ↗</span></div>
+              </div>
+              <div class="sect">Insured members</div>
+              <table class="members">
+                <tr><th>Name</th><th>Relation</th><th>Age</th><th>Group</th></tr>
+                <tr><td>Ravi Teja K</td><td>Self</td><td class="num">36</td><td><span class="tag t-teal">Employee</span></td></tr>
+                <tr><td>Sravani K</td><td>Spouse</td><td class="num">33</td><td><span class="tag t-teal">Family</span></td></tr>
+                <tr><td>Narasimha K</td><td>Father</td><td class="num">68</td><td><span class="tag t-info">Parent</span></td></tr>
+                <tr><td>Lakshmi K</td><td>Mother</td><td class="num">64</td><td><span class="tag t-info">Parent</span></td></tr>
+              </table>
+            </div>
+
+            <div class="tabpane" id="t-checks">
+              <div class="checks">
+                <div class="chk ok"><span class="ic">✓</span><div><div class="t">Full-time on-roll employee</div><div class="d">Status Active · Category General</div></div></div>
+                <div class="chk ok"><span class="ic">✓</span><div><div class="t">Employee named in policy</div><div class="d">“Ravi Teja K” found as Self (member 1)</div></div></div>
+                <div class="chk ok"><span class="ic">✓</span><div><div class="t">No active company policy</div><div class="d">Employee master: Self Insurance</div></div></div>
+                <div class="chk ok"><span class="ic">✓</span><div><div class="t">Not a duplicate</div><div class="d">File hash, policy no and period are new</div></div></div>
+                <div class="chk warn"><span class="ic">!</span><div><div class="t">Parent age read with medium confidence</div><div class="d">Verify DOB on page 2 before sending to Audit</div></div></div>
+                <div class="chk ok"><span class="ic">✓</span><div><div class="t">Self + parents submitted together</div><div class="d">Single floater policy covers both</div></div></div>
+              </div>
+            </div>
+
+            <div class="tabpane" id="t-hist">
+              <div class="checks">
+                <div class="chk ok"><span class="ic">↑</span><div><div class="t">Uploaded by HR (Priya S)</div><div class="d">14-Nov-2026 10:12 · from Darwinbox export</div></div></div>
+                <div class="chk ok"><span class="ic">✎</span><div><div class="t">Policy period corrected</div><div class="d">08-Dec-2026 11:40 · “14-Oct-2026” → “14-Oct-2027”</div></div></div>
+                <div class="chk ok"><span class="ic">₹</span><div><div class="t">Calculated</div><div class="d">08-Dec-2026 11:42 · ₹23,160.00</div></div></div>
+              </div>
+            </div>
+
+            <div class="actionbar">
+              <span class="grow">All fields verified except 1 medium-confidence value</span>
+              <button class="btn">Reject…</button>
+              <button class="btn primary">Send to Audit →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ AUDIT ============ -->
+      <section class="screen" id="s-audit">
+        <div class="head-row">
+          <div><h1>Audit review</h1><div class="sub">Pre-audit · Nov 2026 cycle · compare HR amount with audit amount</div></div>
+          <div class="actions"><button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>Export Pre-Audit (Excel)</button><button class="btn primary">Approve selected</button></div>
+        </div>
+        <div class="unitbar">
+          <div class="unit"><div class="n">Hitech City</div><div class="s">36 claims · 24 audited</div><div class="p"><i style="width:67%"></i></div></div>
+          <div class="unit"><div class="n">Somajiguda</div><div class="s">14 claims · 14 audited</div><div class="p"><i style="width:100%"></i></div></div>
+          <div class="unit"><div class="n">Secunderabad</div><div class="s">9 claims · 3 audited</div><div class="p"><i style="width:33%"></i></div></div>
+          <div class="unit"><div class="n">Malakpet</div><div class="s">3 claims · 0 audited</div><div class="p"><i style="width:2%"></i></div></div>
+        </div>
+        <div class="panel">
+          <div style="overflow:auto;max-height:520px">
+            <table class="tbl">
+              <thead><tr><th><input type="checkbox" aria-label="Select all"></th><th>Employee</th><th>Insurer</th><th>Plan</th><th class="r">Age</th><th class="r">Premium</th><th class="r">As per HR</th><th class="r">As per Audit</th><th class="r">Excess</th><th>Reason / remark</th></tr></thead>
+              <tbody id="auditRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Command palette -->
+<div class="overlay" id="overlay">
+  <div class="palette" role="dialog" aria-label="Command search">
+    <input id="palInput" placeholder="Type an employee, policy number or command…" autocomplete="off">
+    <div class="pal-g">
+      <div class="gh">Employees</div>
+      <div class="pal-i sel" data-go="workspace">👤 EMP-2031 · Ravi Teja K <span class="k2">Claim CLM-2026-0412</span></div>
+      <div class="pal-i">👤 EMP-1187 · Meena Rao <span class="k2">Company policy · EMI 3/6</span></div>
+      <div class="gh">Actions</div>
+      <div class="pal-i">⬆ Upload policy documents <span class="k2">U</span></div>
+      <div class="pal-i">⇩ Import Darwinbox claims <span class="k2">I</span></div>
+      <div class="pal-i" data-go="audit">🛡 Open audit queue <span class="k2">A</span></div>
+      <div class="pal-i">₹ Create Jan 2027 payout batch</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- Sample data (fictional) ----
+const COLS=[
+ {id:'up',t:'Uploaded',c:'var(--info)'},
+ {id:'ver',t:'Verify fields',c:'var(--warn)'},
+ {id:'calc',t:'Calculated',c:'var(--primary)'},
+ {id:'aud',t:'In audit',c:'#8B5CF6'},
+ {id:'ok',t:'Approved',c:'var(--accent)'}];
+const CARDS=[
+ {col:'up',id:'EMP-1042',n:'Suresh Babu M',ins:'Care Health',prem:'₹13,859',amt:'—',tags:[['OCR · photo','t-info']],cf:0},
+ {col:'up',id:'EMP-3310',n:'Anitha Reddy',ins:'Star Health',prem:'₹26,430',amt:'—',tags:[['Reading…','t-teal']],cf:0},
+ {col:'ver',id:'EMP-0877',n:'Kiran Kumar P',ins:'SBI General',prem:'₹10,000',amt:'—',tags:[['New format','t-warn'],['OCR · scan','t-info']],cf:1},
+ {col:'ver',id:'EMP-2219',n:'Farhana Begum',ins:'IndusInd General',prem:'₹15,655',amt:'—',tags:[['2 low fields','t-warn']],cf:2},
+ {col:'ver',id:'EMP-1503',n:'Venu Gopal T',ins:'HDFC Ergo',prem:'₹10,260',amt:'—',tags:[['Duplicate file','t-bad']],cf:3},
+ {col:'calc',id:'EMP-2031',n:'Ravi Teja K',ins:'HDFC Ergo',prem:'₹46,320',amt:'₹23,160',tags:[['With parents','t-info']],cf:3,open:1},
+ {col:'calc',id:'EMP-0954',n:'Swathi N',ins:'Niva Bupa',prem:'₹20,700',amt:'₹6,000',tags:[['Capped','t-teal']],cf:3},
+ {col:'calc',id:'EMP-1766',n:'Praveen Chary',ins:'HDFC Ergo',prem:'₹26,594',amt:'₹4,432',tags:[['3-year policy','t-teal']],cf:3},
+ {col:'calc',id:'EMP-0412',n:'Lalitha Devi',ins:'Care Health',prem:'₹13,859',amt:'₹0',tags:[['Active company policy','t-bad']],cf:3},
+ {col:'aud',id:'EMP-2604',n:'Mahesh Varma',ins:'Tata AIG',prem:'₹39,060',amt:'₹9,000',tags:[['₹6,000 already paid','t-warn']],cf:3},
+ {col:'aud',id:'EMP-1931',n:'Deepika S',ins:'Galaxy',prem:'₹22,004',amt:'₹6,000',tags:[['Capped','t-teal']],cf:3},
+ {col:'ok',id:'EMP-0301',n:'Rajesh Goud',ins:'National',prem:'₹17,292',amt:'₹6,000',tags:[['Jan payout','t-ok']],cf:3},
+ {col:'ok',id:'EMP-1120',n:'Sunitha Rani',ins:'Care Health',prem:'₹1,13,781',amt:'₹25,000',tags:[['Parent 66+','t-info'],['Jan payout','t-ok']],cf:3}];
+const AUDIT=[
+ ['EMP-2604','Mahesh Varma','Tata AIG','B',55,'39,060','9,000','9,000','Eligibility ₹15,000 less ₹6,000 paid earlier'],
+ ['EMP-0954','Swathi N','Niva Bupa','A',35,'20,700','9,580','6,000','CTC rule not applicable (joined before 2021)'],
+ ['EMP-1766','Praveen Chary','HDFC Ergo','A',31,'26,594','6,000','4,432.33','3-year policy → premium ÷ 3, then 50%'],
+ ['EMP-1931','Deepika S','Galaxy','A',45,'22,004','6,000','6,000',''],
+ ['EMP-0412','Lalitha Devi','Care Health','A',30,'13,859','6,000','0','Active company policy until 29-Mar-2027'],
+ ['EMP-1120','Sunitha Rani','Care Health','B',68,'1,13,781','25,000','25,000',''],
+ ['EMP-0301','Rajesh Goud','National','A',38,'17,292','6,000','6,000',''],
+ ['EMP-2711','Naveen Kumar','ICICI Lombard','A',30,'21,062','6,000','5,265.50','2-year policy → premium ÷ 2, then 50%']];
+
+const num=s=>parseFloat(String(s).replace(/,/g,''));
+const board=document.getElementById('board');
+board.innerHTML=COLS.map(col=>{
+  const cards=CARDS.filter(c=>c.col===col.id);
+  return `<div class="col"><div class="col-h"><span class="pip" style="background:${col.c}"></span>${col.t}<span class="count">${cards.length}</span></div>`+
+  cards.map(c=>`<div class="card" ${c.open?'data-go="workspace"':''} tabindex="0">
+    <div class="row1"><span class="eid">${c.id}</span><span style="margin-left:auto" class="conf c${c.cf||0}" title="Extraction confidence"><i></i><i></i><i></i></span></div>
+    <div class="name">${c.n}</div><div class="meta">${c.ins}</div>
+    <div class="tags">${c.tags.map(t=>`<span class="tag ${t[1]}">${t[0]}</span>`).join('')}</div>
+    <div class="row3"><div class="amt num"><small>Premium</small>${c.prem}</div><div class="amt num" style="text-align:right"><small>Eligible</small><span style="color:var(--primary)">${c.amt}</span></div></div>
+  </div>`).join('')+`</div>`;
+}).join('');
+
+document.getElementById('auditRows').innerHTML=AUDIT.map(r=>{
+  const ex=num(r[6])-num(r[7]);
+  return `<tr><td><input type="checkbox" aria-label="Select ${r[1]}"></td>
+  <td><div style="font-weight:600">${r[1]}</div><div class="eid" style="font-family:var(--mono);font-size:11.5px;color:var(--primary)">${r[0]}</div></td>
+  <td>${r[2]}</td><td><span class="tag ${r[3]==='B'?'t-info':'t-teal'}">${r[3]==='B'?'B · parents':'A · family'}</span></td>
+  <td class="r num">${r[4]}</td><td class="r num">₹${r[5]}</td><td class="r num">₹${r[6]}</td>
+  <td class="r"><input class="mini-input num" value="${r[7]}"></td>
+  <td class="r num"><span class="diff ${ex===0?'zero':''}">${ex===0?'—':'₹'+ex.toLocaleString('en-IN',{maximumFractionDigits:2})}</span></td>
+  <td style="color:var(--muted);font-size:12.5px;max-width:280px">${r[8]||'<span class="tag t-ok">Matches</span>'}</td></tr>`;
+}).join('');
+
+// ---- Navigation ----
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='s-'+id));
+  document.querySelectorAll('.rail button[data-go]').forEach(b=>b.classList.toggle('active',b.dataset.go===id));
+  closePal();
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]'); if(g){go(g.dataset.go);return;}
+  const t=e.target.closest('.tabs button'); if(t){
+    document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b===t));
+    document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('on',p.id==='t-'+t.dataset.tab));return;}
+  const s=e.target.closest('.src'); if(s){const el=document.getElementById(s.dataset.hl);
+    el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');return;}
+  const sg=e.target.closest('.seg button'); if(sg){sg.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===sg));}
+});
+
+// ---- Theme ----
+const root=document.documentElement;
+try{const saved=localStorage.getItem('mcr-theme'); if(saved) root.dataset.theme=saved; else if(matchMedia('(prefers-color-scheme: dark)').matches) root.dataset.theme='dark';}catch(e){}
+document.getElementById('themeBtn').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('mcr-theme',root.dataset.theme)}catch(e){}};
+
+// ---- Command palette ----
+const ov=document.getElementById('overlay');
+function openPal(){ov.classList.add('on');setTimeout(()=>document.getElementById('palInput').focus(),10);}
+function closePal(){ov.classList.remove('on');}
+document.getElementById('openPalette').onclick=openPal;
+ov.addEventListener('click',e=>{if(e.target===ov)closePal();});
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();ov.classList.contains('on')?closePal():openPal();}
+  if(e.key==='Escape')closePal();
+});
+</script>
+</body>
+</html>

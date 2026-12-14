@@ -1,0 +1,236 @@
+// Motion kit: entrance animations, skeletons, live dots, the "electric edge" and the hero light beam.
+// Everything stops under prefers-reduced-motion or when the user turns Motion off (Appearance panel).
+// Stagger a list with style="--i: n" (n = position): each item starts --stagger later than the one before.
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes fade-out {
+  to { opacity: 0; transform: translateY(4px); }
+}
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes reveal {
+  from { opacity: 0; filter: blur(6px); transform: translateY(4px); }
+  to { opacity: 1; filter: none; transform: none; }
+}
+@keyframes shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+  80%, 100% { box-shadow: 0 0 0 7px transparent; }
+}
+@keyframes spin-edge {
+  to { --edge-angle: 360deg; }
+}
+@keyframes beam {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  60%, 100% { transform: translateX(420%) skewX(-18deg); }
+}
+@keyframes shine {
+  from { transform: translateX(-130%) skewX(-20deg); }
+  to { transform: translateX(260%) skewX(-20deg); }
+}
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes dash-flow {
+  to { stroke-dashoffset: -40; }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@layer components {
+  // Entrance helpers (plain CSS, or Angular's animate.enter="rise")
+  .rise {
+    animation: rise var(--dur-3) var(--ease) backwards;
+    animation-delay: calc(var(--i, 0) * var(--stagger));
+  }
+  .pop-in {
+    animation: pop var(--dur-2) var(--ease) both;
+  }
+  .fade-in {
+    animation: fade-in var(--dur-2) var(--ease) both;
+  }
+  .reveal {
+    animation: reveal var(--dur-3) var(--ease) both;
+    animation-delay: calc(var(--i, 0) * var(--stagger) + 80ms);
+  }
+  .leave-fade {
+    animation: fade-out var(--dur-1) var(--ease) both;
+  }
+  .slide-in-right {
+    animation: slide-in-right var(--dur-2) var(--ease) both;
+  }
+
+  // Loading placeholder: <div class="skel" style="height: 18px; width: 60%"></div>
+  .skel {
+    display: block;
+    min-height: 12px;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(
+        100deg,
+        transparent 30%,
+        color-mix(in srgb, var(--ink) 9%, transparent) 50%,
+        transparent 70%
+      )
+      var(--surface-3);
+    background-size: 220% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+
+  // Live state: <span class="live-dot"></span> (colour follows `color`)
+  .live-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    color: var(--brand-2);
+    animation: pulse-ring 1.6s var(--ease) infinite;
+    flex: none;
+  }
+
+  // Electric edge: a slowly turning gradient border. Add .edge to any card with a border radius.
+  // .edge-hover shows it only on hover.
+  .edge,
+  .edge-hover {
+    position: relative;
+    isolation: isolate;
+  }
+  .edge::before,
+  .edge-hover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(
+      from var(--edge-angle),
+      var(--color-accent),
+      var(--color-cyan) 14%,
+      transparent 30%,
+      transparent 60%,
+      var(--color-accent-strong) 84%,
+      var(--color-accent)
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: spin-edge 7s linear infinite;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .edge-hover::before {
+    opacity: 0;
+    transition: opacity var(--dur-2) var(--ease);
+  }
+  .edge-hover:hover::before,
+  .edge-hover:focus-visible::before {
+    opacity: 1;
+  }
+
+  // Hero band: glass with an accent and a cyan glow, a thin grid and a light beam sweeping across.
+  .hero-band {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: var(--radius);
+    border: 1px solid var(--glass-line);
+    background:
+      radial-gradient(600px 260px at 92% 0%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 70%),
+      radial-gradient(600px 260px at 0% 120%, color-mix(in srgb, var(--color-cyan) 10%, transparent), transparent 70%),
+      linear-gradient(180deg, var(--glass-sheen), transparent 140px),
+      var(--glass);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    box-shadow: var(--shadow);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 30px 30px;
+      mask-image: linear-gradient(180deg, #000 10%, transparent 95%);
+    }
+    &::after {
+      content: '';
+      position: absolute;
+      top: -20%;
+      bottom: -20%;
+      left: 0;
+      width: 22%;
+      z-index: -1;
+      background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-cyan) 12%, transparent), transparent);
+      animation: beam 7s var(--ease) infinite;
+      pointer-events: none;
+    }
+  }
+
+  .spin {
+    animation: spin 0.9s linear infinite;
+  }
+  .float {
+    animation: float-y 5s ease-in-out infinite;
+  }
+}
+
+// Page change: only the page area cross-fades and rises (the frame stays still).
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(page) {
+  animation: fade-out 150ms var(--ease) both;
+}
+::view-transition-new(page) {
+  animation: rise 200ms var(--ease) both;
+}
+
+// Motion off: system setting or the Appearance panel switch.
+@mixin motion-off {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @include motion-off;
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+:root[data-motion='off'] {
+  @include motion-off;
+}
+:root[data-motion='off']::view-transition-group(*),
+:root[data-motion='off']::view-transition-old(*),
+:root[data-motion='off']::view-transition-new(*) {
+  animation: none !important;
+}

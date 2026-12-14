@@ -1,0 +1,435 @@
+<div class="page-head">
+  <div>
+    <h1>Upload</h1>
+    <div class="sub">Three files from HR and Darwinbox, in this order: <b>1</b> employee master → <b>2</b> Darwinbox claims → <b>3</b> policy documents</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="tabs">
+    <button type="button" [class.on]="tab() === 'master'" (click)="tab.set('master')"
+      tip="The list of employees from HR. The app matches every document and claim against it." tipPosition="bottom" [tipDelay]="400">
+      <span class="step-no">1</span><app-icon name="users" /> Employee master
+    </button>
+    <button type="button" [class.on]="tab() === 'claims'" (click)="tab.set('claims')"
+      tip="The claim Excel exported from Darwinbox: one row for each claim an employee raised." tipPosition="bottom" [tipDelay]="400">
+      <span class="step-no">2</span><app-icon name="file-input" /> Darwinbox claims
+    </button>
+    <button type="button" [class.on]="tab() === 'documents'" (click)="tab.set('documents')"
+      tip="The policy copies (PDF or photo). The app reads them and finds the employee by itself." tipPosition="bottom" [tipDelay]="400">
+      <span class="step-no">3</span><app-icon name="file-text" /> Policy documents
+    </button>
+  </div>
+
+  <!-- ================================================= documents -->
+  @if (tab() === 'documents') {
+    <div class="pad">
+      @if (system(); as s) {
+        @if (!s.encryption) {
+          <div class="alert error">Document storage is switched off: FILE_ENCRYPTION_KEY is not set on the server.</div>
+        }
+        @if (!s.ocr.tesseract || !s.ocr.pdftoppm) {
+          <div class="alert info-box"><app-icon name="info" /> OCR is not installed on this server, so photos and scanned PDFs go to "Enter by hand". Text PDFs are read normally.</div>
+        }
+      }
+
+      <app-help key="upload-documents" title="How policy documents work">
+        <p>Drop the policy copies here: many at once is fine. For each file the app does this by itself:</p>
+        <ol class="help-steps">
+          <li><b>Reads it</b>: insurer, policy number, period, premium, members. Photos and scans are read with OCR.</li>
+          <li><b>Finds the employee</b>: see below. The <b>Employee</b> column shows who, and how they were found.</li>
+          <li><b>Joins the claim</b>: it goes to that employee's open claim (for example the one from the Darwinbox Excel), or a new claim is opened. HR then checks it in <a routerLink="/claims">Claims</a>.</li>
+        </ol>
+        <p><b>How the app finds the employee</b>: it tries these in order and stops at the first one that gives exactly one employee:</p>
+        <dl class="help-grid">
+          <div><dt><span class="k">File name</span></dt><dd>The file name starts with the employee ID, e.g. <b>AD7234</b>_Nov26.pdf.</dd></div>
+          <div><dt><span class="k">ID on policy</span></dt><dd>The policy prints the employee ID in the address, e.g. "<b>N66882</b>, C/O Yashoda Hospital" (company policies).</dd></div>
+          <div><dt><span class="k">Policy no.</span></dt><dd>The policy number is the same as the employee's <b>Policy no</b> in the master (company policy).</dd></div>
+          <div><dt><span class="k">Name + DOB</span></dt><dd>The "Self" person on the policy has the employee's name and exact date of birth from the master.</dd></div>
+          <div><dt><span class="k">Chosen by HR</span></dt><dd>Nothing matched, so HR pressed <b>Choose employee</b>.</dd></div>
+        </dl>
+        <div class="help-note"><app-icon name="shield" /> If two employees could match, the app never guesses: the document waits as <span class="k">Not linked</span> for HR.
+          Documents uploaded before the employee master link by themselves when the master is imported.</div>
+      </app-help>
+
+      <label class="drop" [class.over]="dragging()" (dragover)="$event.preventDefault(); dragging.set(true)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+        <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" (change)="onPick($event)" [disabled]="uploading()" />
+        <div class="drop-icon"><app-icon name="cloud-upload" /></div>
+        <b>Drop policy files here, or click to choose</b>
+        <span class="muted">PDF, JPG or PNG · up to 25 MB each · files named with the employee ID (e.g. AD7234_Nov26.pdf) link fastest</span>
+        @if (uploading()) {
+          <div class="bar"><i [style.width.%]="progress()"></i></div>
+          <span class="muted">Uploading and encrypting… {{ progress() }}%</span>
+        }
+      </label>
+
+      <!-- Files that did not go up: listed with the reason until closed (a toast would vanish) -->
+      @if (uploadProblems().length) {
+        <div class="problems" role="alert">
+          <div class="problems-head">
+            <app-icon name="triangle-alert" />
+            <b>{{ uploadProblems().length }} file(s) were not uploaded</b>
+            <span class="muted">Fix each one as described, then drop it again.</span>
+            <button type="button" class="btn sm" (click)="clearUploadProblems()">Close</button>
+          </div>
+          <ul>
+            @for (p of uploadProblems(); track $index) { <li><b>{{ p.name }}</b>: {{ p.error }}</li> }
+          </ul>
+        </div>
+      }
+
+      <!-- Status cards: count + one line each; click to filter -->
+      <div class="status-cards" role="group" aria-label="Show documents by status">
+        @for (s of statusCards; track s.key) {
+          <button type="button" class="scard" [class.on]="docFilter() === s.key" [attr.data-tone]="s.tone"
+            [attr.aria-pressed]="docFilter() === s.key" (click)="setDocFilter(s.key)">
+            <span class="scard-top"><app-icon [name]="s.icon" /> {{ s.label }}</span>
+            <span class="scard-n">{{ s.key ? (statusCounts()[s.key] || 0) : allCount() }}</span>
+            <span class="scard-s">{{ s.short }}</span>
+          </button>
+        }
+      </div>
+
+      @if (filterInfo(); as info) {
+        <div class="status-explain" [attr.data-tone]="info.tone">
+          <div class="se-title"><app-icon [name]="info.icon" /> <b>{{ info.label }}</b> · {{ statusCounts()[info.key] || 0 }} document(s)</div>
+          <dl>
+            <div><dt>What it means</dt><dd>{{ info.meaning }}</dd></div>
+            <div><dt>What the app has done</dt><dd>{{ info.done }}</dd></div>
+            <div>
+              <dt>What you do next</dt>
+              <dd>
+                {{ info.next }}
+                @if (info.key === 'LINKED' || info.key === 'NEEDS_MANUAL') { <a class="btn sm primary" routerLink="/claims"><app-icon name="arrow-right" /> Open Claims</a> }
+                @if (info.key === 'READ' && auth.hasRole('ADMIN', 'HR')) { <button type="button" class="btn sm" (click)="tab.set('master')"><app-icon name="users" /> Go to Employee master</button> }
+              </dd>
+            </div>
+          </dl>
+        </div>
+      } @else {
+        <p class="pick-hint"><app-icon name="arrow-up" /> Click a status to see what it means, what the app has already done, and what you do next.</p>
+      }
+
+      <div class="toolbar">
+        @if (queue() > 0) { <span class="tag info"><app-icon name="loader" /> Reading {{ queue() }} file(s)…</span> }
+        @if (refreshProblem()) {
+          <span class="tag warn" tip="The list could not be refreshed just now (connection or server problem). It tries again every few seconds." tipPosition="top">
+            <app-icon name="wifi" /> Refresh failed, retrying…
+          </span>
+        }
+        <span class="grow"></span>
+        <input type="search" placeholder="File, employee name or ID" [value]="docQuery()" (input)="onDocSearch($any($event.target).value)" />
+      </div>
+
+      @if (loadError(); as e) {
+        <div class="alert error load-error">
+          <app-icon name="circle-alert" /> {{ e }}
+          <button type="button" class="btn sm" (click)="loadDocs()"><app-icon name="refresh-cw" /> Try again</button>
+        </div>
+      }
+
+      <div class="selbar" [class.on]="selectedDocs().length > 0">
+        @if (selectedDocs().length) {
+          <span><b>{{ selectedDocs().length }}</b> selected</span>
+          <button type="button" class="btn primary sm" (click)="downloadSelected()" [disabled]="downloading() || selectedDocs().length > maxZip">
+            <app-icon [name]="downloading() ? 'loader' : 'download'" />
+            {{ selectedDocs().length === 1 ? 'Download' : 'Download ' + selectedDocs().length + ' as zip' }}
+          </button>
+          @if (auth.hasRole('ADMIN', 'HR')) {
+            <button type="button" class="btn danger sm" (click)="deleteSelected()"
+              [disabled]="deleting() || selectedDocs().length > maxZip || lockedSelected().length === selectedDocs().length"
+              [tip]="lockedSelected().length ? lockedSelected().length + ' ticked file(s) are skipped: their claim is already with Audit, confirmed or paid.' : ''" tipPosition="top">
+              <app-icon [name]="deleting() ? 'loader' : 'trash-2'" />
+              {{ selectedDocs().length === 1 ? 'Delete' : 'Delete ' + selectedDocs().length }}
+            </button>
+          }
+          <button type="button" class="btn sm" (click)="clearSelection()">Clear</button>
+          @if (selectedDocs().length > maxZip) { <span class="warn-text">At most {{ maxZip }} at a time.</span> }
+        } @else {
+          <span class="muted"><app-icon name="download" /> Tick documents to download{{ auth.hasRole('ADMIN', 'HR') ? ' or delete' : '' }} them together. Files are named <b>Employee ID_Month</b>, e.g. AD7234_Nov26.pdf.</span>
+        }
+      </div>
+
+      <!-- Ticked files that were not deleted: listed with the reason until closed -->
+      @if (deleteProblems().length) {
+        <div class="problems" role="alert">
+          <div class="problems-head">
+            <app-icon name="triangle-alert" />
+            <b>{{ deleteProblems().length }} file(s) were not deleted</b>
+            <span class="muted">They are still in the list.</span>
+            <button type="button" class="btn sm" (click)="clearDeleteProblems()">Close</button>
+          </div>
+          <ul>
+            @for (p of deleteProblems(); track $index) { <li><b>{{ p.name }}</b>: {{ p.error }}</li> }
+          </ul>
+        </div>
+      }
+
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th class="pick-col"><input type="checkbox" aria-label="Select all documents in the list" [checked]="allSelected()" [disabled]="!docs().length" (change)="toggleAllDocs()" /></th>
+              <th>File</th>
+              <th>Status <app-icon name="circle-help" class="th-tip" tip="Point at a status to see what it means and what to do." tipPosition="top" /></th>
+              <th>Read by <app-icon name="circle-help" class="th-tip" tip="Which reader understood the file (the insurer's layout, or the General reader for others), 'OCR' if it was a photo or scan, and how sure it is. The lower the %, the more carefully HR should check the fields." tipPosition="top" /></th>
+              <th>Employee <app-icon name="circle-help" class="th-tip" tip="Who the document belongs to. The small line under the name says how the app found them: point at it for details." tipPosition="top" /></th>
+              <th>Uploaded</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of docs(); track d.id) {
+              <tr [class.picked]="selected().has(d.id)">
+                <td class="pick-col"><input type="checkbox" [checked]="selected().has(d.id)" (change)="toggleDoc(d.id)" [attr.aria-label]="'Select ' + d.name" /></td>
+                <td>
+                  <button type="button" class="fname" (click)="openDetails(d)" [tip]="'See what was read from it, next to the file'" tipPosition="top" [tipDelay]="400">
+                    <app-icon [name]="d.mimeType === 'application/pdf' ? 'file-text' : 'image'" />{{ d.name }}
+                  </button>
+                  <!-- What the app did with this file -->
+                  <div class="what" [attr.data-tone]="toneOf(d.status)">
+                    @switch (d.status) {
+                      @case ('UPLOADED') { <app-icon name="loader" /> {{ queueText(d) }} }
+                      @case ('LINKED') {
+                        <app-icon name="circle-check" />
+                        @if (d.claim; as c) {
+                          Added to claim <a [routerLink]="['/claims', c.id]">{{ c.claimNo }}</a> <app-status [status]="c.status" />
+                        } @else { Linked to the employee }
+                      }
+                      @case ('READ') { <app-icon name="user-x" /> Read, but in no claim yet: no employee matched }
+                      @case ('NEEDS_MANUAL') {
+                        <app-icon name="pencil" />
+                        @if (d.claim; as c) {
+                          In claim <a [routerLink]="['/claims', c.id]">{{ c.claimNo }}</a>: open it and type the fields
+                        } @else { Fields not read, and no employee yet: choose the employee first }
+                      }
+                      @case ('DUPLICATE') { <app-icon name="copy" /> Not read again: a copy of an earlier upload }
+                      @case ('FAILED') { <app-icon name="circle-x" /> Not processed }
+                    }
+                  </div>
+                  @for (n of notesOf(d); track $index) { <div class="why">{{ n }}</div> }
+                  @if (d.errorDetail) {
+                    <span class="tech" [tip]="'For IT: ' + d.errorDetail" tipPosition="top"><app-icon name="wrench" /> Technical detail</span>
+                  }
+                </td>
+                <td>
+                  <span class="tip" [tip]="statusHelp[d.status]" tipPosition="top" [tipDelay]="300">
+                    <span class="tag" [class]="'tag ' + toneOf(d.status)">{{ labelOf(d.status) }}</span>
+                  </span>
+                </td>
+                <td class="sub">
+                  @if (d.reader) { {{ d.reader === 'GENERIC' ? 'General reader' : (d.reader | humanise) }} }
+                  @if (d.textSource === 'OCR') { · OCR }
+                  @if (d.confidence !== null) { · {{ d.confidence }}% }
+                </td>
+                <td>
+                  @if (d.employee) {
+                    <a [routerLink]="['/employees', d.employee.id]"><span class="eid">{{ d.employee.employeeId }}</span> {{ d.employee.fullName }}</a>
+                    <div class="sub"><span class="tip" [tip]="linkHelp(d.linkMethod)" tipPosition="top" [tipDelay]="300">Found by: {{ linkLabel(d.linkMethod) }} <app-icon name="info" /></span></div>
+                  } @else if (d.status !== 'UPLOADED' && d.status !== 'DUPLICATE') {
+                    <span class="muted tip" tip="No employee matched yet. It links by itself once the employee is in the master, or press Choose employee." tipPosition="top">Not found yet</span>
+                    <!-- Who the policy says it is for, so HR can tell at a glance -->
+                    @if (d.summary?.policyholderName; as holder) {
+                      <div class="sub read-for">Policy for: <b>{{ holder }}</b></div>
+                    }
+                  } @else { <span class="muted">—</span> }
+                </td>
+                <td class="sub">{{ d.uploadedAt | dateTime }}</td>
+                <td class="r actions-cell">
+                  @if (!d.employee && d.status !== 'DUPLICATE' && d.status !== 'UPLOADED') {
+                    <button type="button" class="btn sm primary" (click)="openDetails(d, 'link')">Choose employee</button>
+                  }
+                  @if (['FAILED', 'NEEDS_MANUAL', 'READ', 'LINKED'].includes(d.status)) {
+                    <button type="button" class="btn sm" (click)="reread(d)" title="Read again" aria-label="Read again"><app-icon name="refresh-cw" /></button>
+                  }
+                  <button type="button" class="btn sm" (click)="openDetails(d)" title="Details: what was read, next to the file" [attr.aria-label]="'Details of ' + d.name"><app-icon name="eye" /></button>
+                  <button type="button" class="btn sm" (click)="downloadOne(d)" title="Download (named Employee ID_Month)" aria-label="Download"><app-icon name="download" /></button>
+                  @if (auth.hasRole('ADMIN', 'HR')) {
+                    @if (isLocked(d)) {
+                      <!-- A disabled button gets no pointer events, so the reason sits on a wrapper -->
+                      <span class="tip" [tip]="lockedTip(d)" tipPosition="left">
+                        <button type="button" class="btn sm del" disabled [attr.aria-label]="lockedTip(d)"><app-icon name="trash-2" /></button>
+                      </span>
+                    } @else {
+                      <button type="button" class="btn sm del" (click)="deleteOne(d)" [disabled]="deleting()"
+                        title="Delete for good" [attr.aria-label]="'Delete ' + d.name"><app-icon name="trash-2" /></button>
+                    }
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="muted center">No documents yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (docTotal() > docs().length) { <p class="muted">Showing {{ docs().length }} of {{ docTotal() }}. Use the filters to narrow down.</p> }
+    </div>
+  }
+
+  <!-- ================================================= Darwinbox claims -->
+  @if (tab() === 'claims') {
+    <div class="pad">
+      <app-help key="upload-claims" title="How the Darwinbox claim Excel works">
+        <p>Employees raise their insurance claim in Darwinbox. This Excel is the list of those claims: <b>one row = one claim</b>.</p>
+        <ol class="help-steps">
+          <li>In Darwinbox, export the <b>Insurance Reimbursement claim Form</b> report to Excel.</li>
+          <li>Choose it below. You see every row first: <b>nothing is saved</b> until you press <b>Import</b>.</li>
+          <li>Each row becomes a claim with the premium the employee typed, the claim date and whether parents are covered.</li>
+          <li>Then upload the policy files in <button type="button" class="linkish" (click)="tab.set('documents')">3 · Policy documents</button>. Each file joins its employee's claim by itself.</li>
+        </ol>
+        <dl class="help-grid">
+          <div><dt>Premium</dt><dd>What the employee typed in Darwinbox. The app checks it later against the premium printed on the policy.</dd></div>
+          <div><dt>Parents</dt><dd><span class="k">Yes</span> when the covered members include father or mother: the parents limit then applies.</dd></div>
+          <div><dt><span class="k">Skip</span></dt><dd>The row is not imported, with the reason next to it:
+            <b>employee not in the master</b> (import the master, then this Excel again),
+            <b>already imported</b> (same employee and claim date: never doubled), or
+            <b>a unit you do not handle</b>.</dd></div>
+        </dl>
+        <div class="help-note"><app-icon name="refresh-cw" /> Importing the same Excel again is safe: rows already imported are skipped.
+          Claims imported before 09-Dec-2026 only get their Darwinbox row added, so the HR sheet (Reports) shows it as typed.</div>
+      </app-help>
+
+      <div class="howto">
+        <label class="btn primary">
+          <app-icon name="upload" /> Choose claim Excel
+          <input type="file" accept=".xlsx,.xls" hidden (change)="previewClaims($event)" [disabled]="busy()" />
+        </label>
+      </div>
+
+      @if (claimPreview(); as p) {
+        <div class="preview-head">
+          <div class="kpis small">
+            <div class="kpi"><div class="label">Rows read</div><div class="value">{{ p.summary.rows }}</div><div class="hint">Sheet "{{ p.summary.sheet }}"</div></div>
+            <div class="kpi"><div class="label">New claims</div><div class="value ok">{{ p.summary.toCreate }}</div></div>
+            <div class="kpi"><div class="label">Skipped</div><div class="value">{{ p.summary.skipped }}</div></div>
+            <div class="kpi"><div class="label">With parents</div><div class="value">{{ p.summary.withParents }}</div></div>
+          </div>
+          <div class="commit">
+            <button type="button" class="btn" (click)="discard('claims')">Discard</button>
+            <button type="button" class="btn primary" (click)="commitClaims()" [disabled]="busy() || !(p.summary.toCreate || p.summary.toFill)">
+              @if (p.summary.toCreate) { Import {{ p.summary.toCreate }} claims } @else { Add {{ p.summary.toFill }} Darwinbox rows }
+            </button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Row</th><th>Emp ID</th><th>Name</th><th>Insurer</th><th class="r">Premium</th><th>Claimed on</th><th>Parents</th><th>Result</th></tr></thead>
+            <tbody>
+              @for (r of p.rows; track r.row) {
+                <tr>
+                  <td class="sub">{{ r.row }}</td>
+                  <td class="nowrap"><span class="eid">{{ r.employeeId }}</span></td>
+                  <td class="col-name">{{ r.fullName }}</td>
+                  <td>{{ r.insurer }}</td>
+                  <td class="r">{{ r.claimedPremium | inr }}</td>
+                  <td class="sub nowrap">{{ r.claimDate | day }}</td>
+                  <td>@if (r.includesParents) { <span class="tag info">Yes</span> }</td>
+                  <td>@if (r.action === 'CREATE') { <span class="tag ok">Import</span> }
+                    @else if (r.action === 'FILL') { <span class="tag info" [title]="r.problem || ''">Add row</span> <span class="sub">For the HR sheet</span> }
+                    @else { <span class="tag warn" [title]="r.problem || ''">Skip</span> <span class="sub">{{ r.problem }}</span> }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ================================================= employee master -->
+  @if (tab() === 'master') {
+    <div class="pad">
+      @if (!auth.hasRole('ADMIN', 'HR')) {
+        <div class="alert error">Only HR and Admin can import the employee master.</div>
+      } @else {
+        <app-help key="upload-master" title="Why the employee master comes first">
+          <p>The master is HR's list of employees (the <b>Insurance Validation</b> workbook). The app uses it for three things:</p>
+          <dl class="help-grid">
+            <div><dt>Finding the employee</dt><dd>Documents and Darwinbox rows are matched by <b>Emp ID</b>, <b>Policy no</b>, and <b>name + DOB</b>. No master → nothing can link.</dd></div>
+            <div><dt>The amount</dt><dd><b>Category</b> and <b>DOB</b> (age) decide the limit; <b>DOJ</b> decides the months for new joiners; <b>Status</b> decides whether the employee is still eligible.</dd></div>
+            <div><dt>Company policies</dt><dd>A row with <b>Policy no</b> and <b>Policy start date</b> is saved as the employee's company policy, with premium, company share and EMI.</dd></div>
+          </dl>
+          <ol class="help-steps">
+            <li>Choose the unit below if the file has no Location column.</li>
+            <li>Choose the Excel. The preview shows each employee as <span class="k">New</span>, <span class="k">Changed</span> or <span class="k">Same</span>: nothing is saved yet.</li>
+            <li>Press <b>Save</b>. Documents that were waiting for these employees link by themselves.</li>
+          </ol>
+          <div class="help-note"><app-icon name="refresh-cw" /> Import the master again whenever HR's sheet changes: only new and changed rows are updated. Personal mobile numbers are never imported.</div>
+        </app-help>
+
+        <div class="howto">
+          <div class="field inline">
+            <label for="mu">Unit for this file</label>
+            <select id="mu" name="mu" [(ngModel)]="masterUnit">
+              <option [ngValue]="null">No unit / from the file</option>
+              @for (u of units(); track u.id) { <option [ngValue]="u.id">{{ u.name }}</option> }
+            </select>
+          </div>
+          <label class="btn primary">
+            <app-icon name="upload" /> Choose master Excel
+            <input type="file" accept=".xlsx,.xls" hidden (change)="previewMaster($event)" [disabled]="busy()" />
+          </label>
+        </div>
+
+        @if (masterPreview(); as p) {
+          <div class="preview-head">
+            <div class="kpis small">
+              <div class="kpi"><div class="label">Employees</div><div class="value">{{ p.summary.rows }}</div><div class="hint">{{ p.summary.withCompanyPolicy }} with a company policy</div></div>
+              <div class="kpi"><div class="label">New</div><div class="value ok">{{ p.summary.created }}</div></div>
+              <div class="kpi"><div class="label">Changed</div><div class="value">{{ p.summary.changed }}</div>
+                @if (p.summary.otherUnit) { <div class="hint">{{ p.summary.otherUnit }} of another unit: skipped</div> }
+              </div>
+              <div class="kpi"><div class="label">Problems</div><div class="value" [class.bad]="p.summary.errors">{{ p.summary.errors }}</div><div class="hint">{{ p.summary.warnings }} warnings</div></div>
+            </div>
+            <div class="commit">
+              <button type="button" class="btn" (click)="discard('master')">Discard</button>
+              <button type="button" class="btn primary" (click)="commitMaster()" [disabled]="busy()">Save {{ p.summary.rows }} employees</button>
+            </div>
+          </div>
+
+          @if (p.errors.length) {
+            <details class="errors">
+              <summary>{{ p.errors.length }} row note(s)</summary>
+              <ul>@for (e of p.errors.slice(0, 200); track $index) { <li [class.warn]="e.warning">Row {{ e.row }}{{ e.employeeId ? ' · ' + e.employeeId : '' }}: {{ e.error }}</li> }</ul>
+            </details>
+          }
+
+          <div class="toolbar">
+            <div class="seg">
+              <button type="button" [class.on]="masterFilter() === ''" (click)="masterFilter.set('')">All</button>
+              <button type="button" [class.on]="masterFilter() === 'NEW'" (click)="masterFilter.set('NEW')">New</button>
+              <button type="button" [class.on]="masterFilter() === 'UPDATE'" (click)="masterFilter.set('UPDATE')">Changed</button>
+              <button type="button" [class.on]="masterFilter() === 'SAME'" (click)="masterFilter.set('SAME')">Unchanged</button>
+            </div>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead><tr><th>Row</th><th>Emp ID</th><th>Name</th><th>Category</th><th>Designation</th><th>Insurance</th><th>Status</th><th>Change</th></tr></thead>
+              <tbody>
+                @for (r of masterRows(); track r.employeeId) {
+                  <tr>
+                    <td class="sub">{{ r.row }}</td>
+                    <td class="nowrap"><span class="eid">{{ r.employeeId }}</span></td>
+                    <td class="col-name">{{ r.fullName }}</td>
+                    <td>{{ r.category }}</td>
+                    <td class="sub">{{ r.designation }}</td>
+                    <td class="sub">{{ r.insuranceStatus }} @if (r.hasCompanyPolicy) { <span class="tag info">Company policy</span> }</td>
+                    <td><app-status [status]="r.employmentStatus" /></td>
+                    <td>
+                      @if (r.change === 'OTHER_UNIT') {
+                        <span class="tag bad" title="This employee is in a unit you do not handle. The row is left as it is.">Other unit · skipped</span>
+                      } @else {
+                        <span class="tag" [class]="r.change === 'NEW' ? 'tag ok' : r.change === 'UPDATE' ? 'tag warn' : 'tag teal'">{{ r.change === 'NEW' ? 'New' : r.change === 'UPDATE' ? 'Changed' : 'Same' }}</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </div>
+  }
+</div>
+

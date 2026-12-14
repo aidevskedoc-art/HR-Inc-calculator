@@ -1,0 +1,226 @@
+// One policy file: what was read (left) and the file itself (right). Colours come from the tokens only.
+.dd {
+  display: flex;
+  flex-direction: column;
+  height: min(88vh, 900px);
+  background: linear-gradient(180deg, var(--glass-sheen), transparent 140px), var(--glass-strong);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-lg);
+  overflow: hidden;
+  animation: pop var(--dur-2) var(--ease) both;
+}
+
+.dd-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 12px 18px;
+  border-bottom: 1px solid var(--border);
+
+  .grow { flex: 1; }
+}
+.dd-title {
+  min-width: 0;
+
+  h2 {
+    margin: 2px 0 0;
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.dd-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(340px, 5fr) 6fr;
+}
+
+.dd-info {
+  overflow-y: auto;
+  padding: 16px 18px 22px;
+  border-right: 1px solid var(--border);
+
+  .section-title:first-of-type { margin-top: 8px; }
+  .alert { margin-bottom: 10px; }
+  .kv { grid-template-columns: 150px 1fr; }
+}
+
+.where { margin-bottom: 6px; }
+
+.why {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--ink-2);
+
+  li + li { margin-top: 3px; }
+}
+
+.notes {
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+
+  li {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+  }
+  app-icon {
+    flex: none;
+    font-size: 12px;
+    color: var(--muted);
+  }
+}
+
+dd {
+  &.empty {
+    color: var(--muted);
+    font-weight: 400;
+    font-style: italic;
+  }
+  &.mono {
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  &.strong { font-size: 15px; }
+}
+.sm-tag {
+  margin-left: 6px;
+  padding: 1px 7px;
+  font-size: 11px;
+  vertical-align: 1px;
+}
+
+.members {
+  td, th { font-size: 13px; }
+}
+
+.empty.small {
+  padding: 20px 12px;
+  font-size: 13px;
+}
+
+.person {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.small-note {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+}
+
+.cands {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.cand {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+
+  .who {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+  }
+  b { font-size: 13.5px; }
+  .meta {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .reasons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 2px;
+
+    .tag {
+      padding: 1px 8px;
+      font-size: 11px;
+    }
+  }
+  .btn { flex: none; }
+}
+
+.search-field {
+  margin: 4px 0 8px;
+
+  input { width: 100%; }
+}
+
+.skel-list {
+  display: grid;
+  gap: 12px;
+  padding-top: 8px;
+
+  .skel { height: 14px; }
+  .w60 { width: 60%; }
+  .w75 { width: 75%; }
+  .w90 { width: 90%; }
+}
+
+.dd-file {
+  min-height: 0;
+  display: grid;
+  background: var(--color-well);
+
+  iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: var(--surface);
+  }
+  .empty { align-self: center; }
+}
+.img-wrap {
+  overflow: auto;
+  display: grid;
+  place-items: start center;
+  padding: 12px;
+
+  img {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+// Tablets and phones: the file goes under the details.
+@media (max-width: 900px) {
+  .dd { height: 92vh; }
+  .dd-body {
+    display: block;
+    overflow-y: auto;
+  }
+  .dd-info {
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .dd-file { height: 70vh; }
+  .dd-info .kv { grid-template-columns: 120px 1fr; }
+}
+@media (max-width: 520px) {
+  .hide-xs { display: none; }
+  .dd-head { padding: 12px; }
+  .cand { flex-wrap: wrap; }
+}

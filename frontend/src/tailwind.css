@@ -1,0 +1,191 @@
+/*
+ * Design tokens: the ONLY place in the app with colour values (client design prompt, docs/DESIGN-SPEC.md).
+ *
+ * - @theme holds the prompt's tokens exactly. Dark is the default look.
+ * - :root[data-theme='light'] below overrides the same names, so every utility (bg-surface, text-ink,
+ *   bg-accent/12 …) and every var(--color-…) in our SCSS follows light/dark on its own.
+ * - The extra values (glass, glows, rings …) sit next to them, also per theme.
+ * - Old names that screens still use (--primary, --ink, --surface-2 …) are aliases in src/styles/_tokens.scss.
+ *
+ * Layer order: our element defaults go in `base`, shared classes in `components` (src/styles/*.scss);
+ * PrimeNG (confirm dialog and tooltips, until it is removed) sits in `primeng`.
+ */
+@layer theme, base, primeng, components, utilities;
+@import 'tailwindcss';
+
+/* dark: / light: utilities follow <html data-theme> (set by ThemeService), not only the OS setting */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
+
+@theme static {
+  /* Only these colours exist as utilities. */
+  --color-*: initial;
+
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-mono: Consolas, 'Cascadia Mono', 'Courier New', monospace;
+
+  --color-bg: #05060a; /* page */
+  --color-surface: #0c0e14; /* solid panels, document viewer */
+  --color-well: #07080d; /* inputs, sunken areas */
+  --color-line: #1a1e29; /* borders */
+  --color-line-strong: #262c3b;
+  --color-line-hover: #353d52;
+
+  --color-ink-strong: #f5f7ff; /* headings */
+  --color-ink: #e6e9f2; /* body text */
+  --color-ink-2: #b9c0d0; /* secondary text */
+  --color-muted: #858da0;
+  --color-faint: #565e72;
+
+  --color-accent: #4c8dff; /* links, active nav, focus rings, glows */
+  --color-accent-strong: #8db6ff; /* hover, blue end of title gradient */
+  --color-btn: #2f6bff; /* primary button top */
+  --color-btn-2: #1d4fd6; /* primary button bottom */
+  --color-cyan: #38bdf8; /* info, second glow */
+
+  --color-ok: #3dd68c; /* confirmed / paid */
+  --color-issue: #ff7a7a; /* not eligible / errors */
+  --color-warn: #f5b84a; /* check / pending / missing */
+  --color-na: #93a1b3; /* not applicable / draft */
+
+  --radius-card: 12px;
+  --radius-ctl: 8px;
+
+  --animate-rise: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+}
+
+/* Glass, glows and other derived values: dark (default) */
+:root {
+  --glass: rgba(11, 13, 20, 0.78);
+  --glass-strong: rgba(12, 14, 21, 0.94);
+  --glass-line: rgba(150, 175, 255, 0.1);
+  --glass-sheen: rgba(255, 255, 255, 0.035);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --glass-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.85);
+  --shadow-lg: 0 30px 70px -20px rgba(0, 0, 0, 0.9);
+  --sidebar-glass: rgba(7, 9, 14, 0.62);
+  --sidebar-line: rgba(150, 175, 255, 0.1);
+  --btn-secondary: rgba(24, 28, 40, 0.78);
+  --btn-highlight: rgba(255, 255, 255, 0.2);
+  --btn-glow: 0 8px 22px -8px rgba(76, 141, 255, 0.75);
+  --on-accent: #ffffff;
+  /* Text on an accent fill: a soft shine and a translucent chip */
+  --on-accent-shine: rgba(255, 255, 255, 0.22);
+  --on-accent-chip: rgba(255, 255, 255, 0.2);
+  /* A policy file is a sheet of paper in both themes */
+  --paper: #ffffff;
+  --paper-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+  --table-head: rgba(255, 255, 255, 0.025);
+  --ring: rgba(76, 141, 255, 0.32);
+  --link: #4c8dff;
+  --title-from: #f5f7ff;
+  --title-to: #8db6ff;
+  --scrim: rgba(2, 3, 6, 0.66);
+  --bg-glow-accent: rgba(76, 141, 255, 0.1);
+  --bg-glow-cyan: rgba(56, 189, 248, 0.05);
+  --shadow-ink: rgba(0, 0, 0, 0.55);
+  /* Search icon in inputs (an image can't use currentColor) */
+  --icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23858da0' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  /* WebGL background (layout/background): page, object body, rim light, glow, spark, strength */
+  --scene-bg: #05060a;
+  --scene-body: #0b1220;
+  --scene-rim: #4c8dff;
+  --scene-glow: #38bdf8;
+  --scene-spark: #8db6ff;
+  --scene-strength: 1;
+  /* Mode previews in the Appearance panel: always show both looks, whichever is on */
+  --preview-dark-bg: #05060a;
+  --preview-dark-card: #161a24;
+  --preview-light-bg: #f4f6fb;
+  --preview-light-card: #ffffff;
+  --preview-light-line: #dfe4ee;
+  color-scheme: dark;
+}
+
+/* Light: same names, designed to the same standard (all text pairs checked for WCAG AA) */
+:root[data-theme='light'] {
+  --color-bg: #f4f6fb;
+  --color-surface: #ffffff;
+  --color-well: #eef1f7;
+  --color-line: #dfe4ee;
+  --color-line-strong: #cdd5e3;
+  --color-line-hover: #b5c0d4;
+
+  --color-ink-strong: #0b1020;
+  --color-ink: #1c2333;
+  --color-ink-2: #3c465c;
+  --color-muted: #5d6780;
+  --color-faint: #8a93a8;
+
+  --color-accent: #2f6bff;
+  --color-accent-strong: #1d4fd6;
+  --color-btn: #2f6bff;
+  --color-btn-2: #1d4fd6;
+  --color-cyan: #0369a1;
+
+  --color-ok: #0a7a4a;
+  --color-issue: #c62f2f;
+  --color-warn: #9a5b00;
+  --color-na: #5f6b7d;
+
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-strong: rgba(255, 255, 255, 0.95);
+  --glass-line: rgba(40, 70, 160, 0.12);
+  --glass-sheen: rgba(76, 141, 255, 0.04);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 14px 34px -20px rgba(20, 35, 80, 0.28);
+  --shadow-lg: 0 28px 64px -20px rgba(20, 35, 80, 0.35);
+  --sidebar-glass: rgba(255, 255, 255, 0.66);
+  --sidebar-line: rgba(40, 70, 160, 0.12);
+  --btn-secondary: rgba(255, 255, 255, 0.86);
+  --btn-highlight: rgba(255, 255, 255, 0.28);
+  --btn-glow: 0 8px 20px -8px rgba(47, 107, 255, 0.55);
+  --on-accent: #ffffff;
+  --table-head: rgba(16, 32, 80, 0.035);
+  --ring: rgba(47, 107, 255, 0.28);
+  --link: #1d4fd6;
+  --title-from: #0b1020;
+  --title-to: #2f6bff;
+  --scrim: rgba(11, 16, 32, 0.42);
+  --bg-glow-accent: rgba(47, 107, 255, 0.1);
+  --bg-glow-cyan: rgba(3, 105, 161, 0.07);
+  --shadow-ink: rgba(20, 35, 80, 0.18);
+  --icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235d6780' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  --scene-bg: #f4f6fb;
+  --scene-body: #e9eefa;
+  --scene-rim: #2f6bff;
+  --scene-glow: #38bdf8;
+  --scene-spark: #2f6bff;
+  --scene-strength: 0.55;
+  color-scheme: light;
+}
+
+/* Printing (claim report, tables): always a plain light page, whatever is on screen */
+@media print {
+  :root,
+  :root[data-theme='dark'],
+  :root[data-theme='light'] {
+    --color-bg: #ffffff;
+    --color-surface: #ffffff;
+    --color-well: #ffffff;
+    --color-line: #d5dae4;
+    --color-line-strong: #b9c1cf;
+    --color-ink-strong: #000000;
+    --color-ink: #111111;
+    --color-ink-2: #333333;
+    --color-muted: #555555;
+    --color-faint: #777777;
+    --glass: #ffffff;
+    --glass-strong: #ffffff;
+    --glass-line: #d5dae4;
+    --glass-sheen: transparent;
+    --table-head: #f3f4f6;
+    --link: #1d4fd6;
+    --title-from: #000000;
+    --title-to: #000000;
+    --bg-glow-accent: transparent;
+    --bg-glow-cyan: transparent;
+    color-scheme: light;
+  }
+}

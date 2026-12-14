@@ -1,0 +1,1163 @@
+// Shared building blocks used across screens, styled to the client's design prompt (docs/DESIGN-SPEC.md).
+// All in the `components` layer: Tailwind utilities and a component's own (scoped) styles can still adjust them.
+// No colour values here: only var(--…) tokens from src/tailwind.css (or their aliases in _tokens.scss).
+//
+// Tones: many pieces take a tone class (ok · warn · bad · info · na) that sets --tone.
+
+@layer components {
+  // (The tone classes are at the end of this layer, so they win over each piece's default tone.)
+
+  // ───────────────────────── Page header (screens not yet on <app-page-header>) ─────────────────────────
+  .page-head {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+    animation: rise var(--dur-3) var(--ease) backwards;
+
+    h1 {
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+      background: var(--grad-text);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .sub {
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .actions {
+      margin-left: auto;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+  }
+
+  // Eyebrow line above a title: 11.5px uppercase, tracking .09em, accent
+  .eyebrow {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--link);
+  }
+
+  // Title lettering: white-to-blue gradient clipped to the text (dark), ink-to-blue (light)
+  .grad-text,
+  .title-grad {
+    background: var(--grad-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  // Meta pill next to a title: <span class="pill"><i …></i>HR only</span>
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+    background: var(--btn-secondary);
+    border: 1px solid var(--border-strong);
+    white-space: nowrap;
+  }
+
+  // Icon box: tone tint + tone border (prompt, stat tiles). .solid = primary-button gradient with glow.
+  .icon-tile {
+    --tone: var(--color-accent);
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+
+    &.sm {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 15px;
+    }
+    &.lg {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      font-size: 24px;
+    }
+    &.solid {
+      color: var(--on-accent);
+      background: var(--grad-btn);
+      border-color: transparent;
+      box-shadow: inset 0 1px 0 var(--btn-highlight), var(--btn-glow);
+    }
+  }
+
+  // ───────────────────────── Buttons (prompt: 38 high, 32 small, radius 8, weight 600) ─────────────────────────
+  .btn {
+    position: relative;
+    height: var(--ctl-h);
+    padding: 0 15px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--btn-secondary);
+    color: var(--ink-2);
+    font-weight: 600;
+    font-size: 13.5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background var(--dur-1) var(--ease),
+      border-color var(--dur-1) var(--ease),
+      color var(--dur-1) var(--ease),
+      box-shadow var(--dur-1) var(--ease),
+      filter var(--dur-1) var(--ease);
+
+    i,
+    app-icon {
+      font-size: 14px;
+    }
+    &:hover:not(:disabled) {
+      border-color: var(--border-hover);
+      color: var(--ink);
+    }
+    &:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    // Primary: #2f6bff → #1d4fd6, white text, glow + inset top highlight, brightness 1.12 on hover
+    &.primary {
+      background: var(--grad-btn);
+      border-color: transparent;
+      color: var(--on-accent);
+      box-shadow: inset 0 1px 0 var(--btn-highlight), var(--btn-glow);
+
+      &:hover:not(:disabled) {
+        color: var(--on-accent);
+        border-color: transparent;
+        filter: brightness(1.12);
+      }
+    }
+    // Danger: transparent with a red border
+    &.danger {
+      color: var(--color-issue);
+      background: transparent;
+      border-color: color-mix(in srgb, var(--color-issue) 55%, transparent);
+
+      &:hover:not(:disabled) {
+        color: var(--color-issue);
+        background: color-mix(in srgb, var(--color-issue) 10%, transparent);
+        border-color: var(--color-issue);
+      }
+    }
+    // Ghost: no border
+    &.ghost {
+      background: transparent;
+      border-color: transparent;
+
+      &:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+        color: var(--link);
+        border-color: transparent;
+      }
+    }
+    &.sm {
+      height: var(--ctl-h-sm);
+      padding: 0 11px;
+      font-size: 12.5px;
+    }
+    &.lg {
+      height: var(--ctl-h-lg);
+      padding: 0 20px;
+      font-size: 14px;
+    }
+    &.full,
+    &.block {
+      width: 100%;
+      height: var(--input-h);
+      font-size: 14px;
+    }
+    &.icon-only {
+      width: var(--ctl-h);
+      padding: 0;
+
+      &.sm {
+        width: var(--ctl-h-sm);
+      }
+    }
+  }
+
+  // ───────────────────────── Glass cards ─────────────────────────
+  // Prompt: rgba(11,13,20,.78) + faint top sheen over 140px, blur 18 saturate 150%,
+  // border rgba(150,175,255,.10), radius 12, padding 20/22, soft shadow + inset top highlight.
+  .panel,
+  .card,
+  .glass {
+    background:
+      linear-gradient(180deg, var(--glass-sheen), transparent 140px),
+      var(--glass);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .card {
+    padding: var(--card-pad);
+  }
+  // Clickable cards: lift and light up
+  .lift {
+    transition:
+      transform var(--dur-2) var(--ease),
+      box-shadow var(--dur-2) var(--ease),
+      border-color var(--dur-1) var(--ease);
+
+    &:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--color-accent) 40%, var(--glass-line));
+      box-shadow:
+        var(--shadow),
+        0 16px 36px -18px color-mix(in srgb, var(--color-accent) 60%, transparent);
+    }
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+
+    h2,
+    h3 {
+      font-size: 15px;
+      margin: 0;
+    }
+    .sub {
+      display: block;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+    .end {
+      margin-left: auto;
+    }
+  }
+
+  // Status card: 3px tone bar on top with a matching glow
+  .status-card {
+    --tone: var(--color-accent);
+    position: relative;
+    overflow: hidden;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: var(--tone);
+      box-shadow: 0 0 14px var(--tone);
+    }
+  }
+
+  // ───────────────────────── Stat tiles ─────────────────────────
+  // Prompt: glass, radial glow of the tone top-right, 44px icon box, value 26px bold, label 13px muted.
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+
+    @media (max-width: 1100px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (max-width: 520px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    > * {
+      animation: rise var(--dur-3) var(--ease) backwards;
+    }
+    @for $n from 1 through 8 {
+      > :nth-child(#{$n}) {
+        animation-delay: #{($n - 1) * 40}ms;
+      }
+    }
+  }
+  .kpi {
+    --tone: var(--color-accent);
+    position: relative;
+    overflow: hidden;
+    padding: 18px 20px;
+    background:
+      radial-gradient(220px 140px at 100% 0%, color-mix(in srgb, var(--tone) 16%, transparent), transparent 70%),
+      linear-gradient(180deg, var(--glass-sheen), transparent 140px),
+      var(--glass);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+
+    .label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .value {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-strong);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+
+      &.danger {
+        color: var(--color-issue);
+      }
+    }
+    .hint {
+      font-size: 12px;
+      margin-top: 4px;
+      color: var(--muted);
+    }
+  }
+
+  // ───────────────────────── Badges ─────────────────────────
+  // Prompt: pill, 12% tint, 30% border, coloured text, optional dot; "processing" dot pulses.
+  .tag {
+    --tone: var(--color-cyan);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+
+    &:not(:has(> i, > app-icon, > svg))::before {
+      content: '';
+      flex: none;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    &.no-dot::before {
+      display: none;
+    }
+    &.processing::before {
+      animation: pulse-ring 1.6s var(--ease) infinite;
+    }
+
+    &.ok { --tone: var(--color-ok); }
+    &.warn { --tone: var(--color-warn); }
+    &.bad { --tone: var(--color-issue); }
+    &.info { --tone: var(--color-cyan); }
+    &.teal { --tone: var(--color-accent); }
+    &.audit { --tone: var(--color-accent-strong); }
+    &.muted,
+    &.na { --tone: var(--color-na); }
+  }
+
+  // ───────────────────────── Forms ─────────────────────────
+  // Prompt: well background, line-strong border, 40px, radius 8; focus = accent border + 3px ring.
+  .field {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 14px;
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+    input,
+    select,
+    textarea {
+      height: var(--input-h);
+      padding: 0 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--color-well);
+      color: var(--ink);
+      font: inherit;
+      transition:
+        border-color var(--dur-1) var(--ease),
+        box-shadow var(--dur-1) var(--ease);
+
+      &:hover {
+        border-color: var(--border-hover);
+      }
+      &:focus {
+        outline: none;
+        border-color: var(--color-accent);
+        box-shadow: 0 0 0 3px var(--ring);
+      }
+      &:disabled {
+        opacity: 0.6;
+      }
+    }
+    input[type='checkbox'],
+    input[type='radio'] {
+      height: auto;
+    }
+    select,
+    textarea {
+      min-height: var(--input-h);
+      padding: 8px 12px;
+    }
+    textarea {
+      min-height: 84px;
+      height: auto;
+      resize: vertical;
+    }
+    .help {
+      font-size: 12px;
+      color: var(--muted);
+    }
+  }
+
+  .alert {
+    --tone: var(--color-cyan);
+    position: relative;
+    padding: 11px 14px 11px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 13.5px;
+    margin-bottom: 14px;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--tone) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+    box-shadow: inset 3px 0 0 var(--tone);
+    animation: pop var(--dur-2) var(--ease) both;
+
+    &.error { --tone: var(--color-issue); }
+    &.ok { --tone: var(--color-ok); }
+    &.warn { --tone: var(--color-warn); }
+  }
+
+  // ───────────────────────── Sign-in card (Sign in, Change password) ─────────────────────────
+  // Prompt: centered glass card rising in over 0.35s; logo, app name in the title gradient, uppercase accent tag.
+  .auth-card {
+    position: relative;
+    width: min(420px, 100%);
+    padding: 32px 30px 22px;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(180deg, var(--glass-sheen), transparent 40%), var(--glass);
+    border: 1px solid var(--glass-line);
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      var(--shadow-lg);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    animation: rise 0.35s var(--ease) both;
+
+    h1 {
+      margin: 24px 0 4px;
+      font-size: 24px;
+    }
+    .lead {
+      margin: 0 0 22px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .alert {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn.full {
+      margin-top: 6px;
+    }
+
+    // Field with an icon on the left (and the show-password eye on the right)
+    .ctl {
+      position: relative;
+
+      input {
+        width: 100%;
+        padding-left: 40px;
+        padding-right: 44px;
+      }
+      .lead-ico {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 15px;
+        color: var(--muted);
+        pointer-events: none;
+        transition: color var(--dur-1);
+      }
+      &:focus-within .lead-ico {
+        color: var(--color-accent-strong);
+      }
+    }
+    .eye {
+      position: absolute;
+      right: 5px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+
+      &:hover {
+        background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+        color: var(--ink);
+      }
+    }
+    .caps {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-warn);
+      animation: pop var(--dur-2) var(--ease) both;
+    }
+    .secure {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin: 20px -30px 0;
+      padding: 14px 20px 0;
+      border-top: 1px solid var(--color-line);
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+
+      .ok-ico {
+        color: var(--color-ok);
+      }
+    }
+  }
+  .auth-head {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    text-align: center;
+
+    app-logo {
+      margin-bottom: 4px;
+    }
+    .app-name {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: var(--grad-text);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+  .auth-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 11px;
+    border-radius: var(--radius-pill);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--color-accent-strong);
+    background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+  }
+  @media (max-width: 480px) {
+    .auth-card {
+      padding: 26px 20px 18px;
+
+      .secure {
+        margin-left: -20px;
+        margin-right: -20px;
+      }
+    }
+  }
+
+  // ───────────────────────── Tables ─────────────────────────
+  // Prompt: header 11.5px uppercase .06em muted on white 2.5%, 1px row lines, accent hover 5% on clickable
+  // rows with a chevron, amounts right-aligned, sticky header.
+  .tbl-wrap {
+    overflow: auto;
+    max-height: calc(100vh - 260px);
+  }
+  .tbl {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background:
+        linear-gradient(var(--table-head), var(--table-head)),
+        var(--color-surface);
+      text-align: left;
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 11.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: calc(var(--cell-y) - 1px) var(--cell-x);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: var(--cell-y) var(--cell-x);
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      transition: background var(--dur-1) var(--ease);
+    }
+    tr:last-child > td {
+      border-bottom: 0;
+    }
+    tr.clickable {
+      cursor: pointer;
+
+      > td:last-child {
+        position: relative;
+        padding-right: calc(var(--cell-x) + 20px);
+      }
+      // Chevron on hover (drawn with a mask so it takes the theme colour)
+      > td:last-child::after {
+        content: '';
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        width: 14px;
+        height: 14px;
+        margin-top: -7px;
+        background: var(--color-accent);
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+        opacity: 0;
+        transform: translateX(-4px);
+        transition:
+          opacity var(--dur-1) var(--ease),
+          transform var(--dur-1) var(--ease);
+      }
+      &:hover > td {
+        background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+      }
+      &:hover > td:last-child::after {
+        opacity: 1;
+        transform: none;
+      }
+    }
+    .r {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    // Short values that must stay on one line (IDs, dates)
+    .nowrap {
+      white-space: nowrap;
+    }
+    // Employee ID and name are two columns in every table: the ID tags line up, and a long name wraps
+    // in its own column instead of under the ID (user, 11-Dec-2026)
+    .col-name {
+      min-width: 150px;
+      font-weight: 600;
+      color: var(--color-ink-strong);
+    }
+  }
+  // Employee ID: a tag, so HR spots it at once in every list (user, 10-Dec-2026)
+  .eid {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.55;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    vertical-align: baseline;
+    padding: 0 6px;
+    border-radius: 6px;
+    color: var(--color-accent-strong);
+    background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+  }
+
+  // ───────────────────────── Toolbars, filters, segmented buttons ─────────────────────────
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+
+    .grow {
+      flex: 1;
+    }
+    input[type='search'],
+    input[type='text'],
+    input[type='date'],
+    input[type='month'],
+    select {
+      height: var(--ctl-h);
+      padding: 0 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background-color: var(--color-well);
+      color: var(--ink);
+      font: inherit;
+      font-size: 14px;
+      transition:
+        border-color var(--dur-1) var(--ease),
+        box-shadow var(--dur-1) var(--ease);
+
+      &:hover {
+        border-color: var(--border-hover);
+      }
+      &:focus {
+        outline: none;
+        border-color: var(--color-accent);
+        box-shadow: 0 0 0 3px var(--ring);
+      }
+    }
+    input[type='search'] {
+      min-width: 280px;
+      padding-left: 34px;
+      background-image: var(--icon-search);
+      background-repeat: no-repeat;
+      background-position: 12px 50%;
+
+      @media (max-width: 640px) {
+        min-width: 0;
+        width: 100%;
+      }
+    }
+  }
+  .seg {
+    display: inline-flex;
+    gap: 2px;
+    border: 1px solid var(--border-strong);
+    border-radius: calc(var(--radius-sm) + 2px);
+    background: var(--color-well);
+    padding: 3px;
+
+    button {
+      border: 0;
+      background: transparent;
+      height: calc(var(--ctl-h) - 8px);
+      padding: 0 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition:
+        background var(--dur-1) var(--ease),
+        color var(--dur-1) var(--ease),
+        box-shadow var(--dur-1) var(--ease);
+
+      &:hover {
+        color: var(--ink);
+      }
+      &.on {
+        background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+        color: var(--ink-strong);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent);
+      }
+    }
+  }
+
+  // ───────────────────────── Tabs ─────────────────────────
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+
+    button {
+      position: relative;
+      border: 0;
+      background: transparent;
+      padding: 12px;
+      font-weight: 600;
+      font-size: 13.5px;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color var(--dur-1) var(--ease);
+
+      &::after {
+        content: '';
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: -1px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--color-accent);
+        box-shadow: 0 0 10px var(--color-accent);
+        transform: scaleX(0);
+        transition: transform var(--dur-2) var(--ease);
+      }
+      &:hover {
+        color: var(--ink);
+      }
+      &.on {
+        color: var(--ink-strong);
+
+        &::after {
+          transform: scaleX(1);
+        }
+      }
+    }
+  }
+
+  // ───────────────────────── Form grid ─────────────────────────
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 14px;
+
+    .full {
+      grid-column: 1 / -1;
+    }
+    @media (max-width: 640px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  // ───────────────────────── Dialog ─────────────────────────
+  .dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--scrim);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    display: grid;
+    place-items: center;
+    z-index: 60;
+    padding: 16px;
+    animation: fade-in var(--dur-2) var(--ease) both;
+  }
+  .dialog {
+    width: min(520px, 100%);
+    max-height: 90vh;
+    overflow: auto;
+    background:
+      linear-gradient(180deg, var(--glass-sheen), transparent 140px),
+      var(--glass-strong);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    backdrop-filter: blur(22px) saturate(150%);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-lg);
+    padding: 24px;
+    animation: pop var(--dur-2) var(--ease) both;
+
+    h3 {
+      margin: 0 0 4px;
+      font-size: 18px;
+    }
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 20px;
+    }
+    &.wide {
+      width: min(860px, 100%);
+    }
+  }
+
+  // ───────────────────────── Label / value lists ─────────────────────────
+  .kv {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 9px 14px;
+    font-size: 13.5px;
+
+    dt {
+      color: var(--muted);
+    }
+    dd {
+      margin: 0;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    @media (max-width: 520px) {
+      grid-template-columns: 1fr;
+      gap: 2px 0;
+
+      dd {
+        margin-bottom: 8px;
+      }
+    }
+  }
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--link);
+    margin: 22px 0 10px;
+  }
+
+  .pad {
+    padding: var(--card-pad);
+  }
+
+  .secret {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+    border: 1px dashed color-mix(in srgb, var(--color-accent) 55%, transparent);
+    color: var(--link);
+    text-align: center;
+    user-select: all;
+  }
+
+  // ───────────────────────── Empty states: round icon, one line, primary action ─────────────────────────
+  .empty {
+    display: grid;
+    place-items: center;
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--muted);
+    animation: rise var(--dur-3) var(--ease) backwards;
+
+    .icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--color-accent);
+      background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+      box-shadow: 0 0 24px -6px color-mix(in srgb, var(--color-accent) 60%, transparent);
+      font-size: 22px;
+      margin-bottom: 14px;
+    }
+    h2 {
+      color: var(--ink-strong);
+      font-size: 17px;
+      margin: 0 0 4px;
+    }
+    .btn {
+      margin-top: 14px;
+    }
+  }
+
+  // ───────────────────────── Findings (claim workspace) ─────────────────────────
+  // Evidence block: the value as read, monospace, amber left border
+  .evidence {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    background: var(--color-well);
+    border-left: 3px solid var(--color-warn);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    padding: 9px 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  // Suggested fix in a green box
+  .fix {
+    font-size: 13px;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--color-ok) 9%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-ok) 28%, transparent);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+
+    b {
+      color: var(--color-ok);
+    }
+  }
+  // Small clickable chip (e.g. "policy.pdf · page 2" opens the viewer there)
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+    background: var(--btn-secondary);
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
+    text-decoration: none;
+    transition:
+      border-color var(--dur-1) var(--ease),
+      color var(--dur-1) var(--ease);
+
+    &:hover {
+      border-color: var(--color-accent);
+      color: var(--link);
+    }
+  }
+
+  // ───────────────────────── Small shared helpers ─────────────────────────
+  .center {
+    text-align: center;
+  }
+  .avatar-chip {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--on-accent);
+    background: var(--grad-btn);
+    box-shadow: inset 0 1px 0 var(--btn-highlight);
+  }
+  .kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 5px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--color-well);
+    border: 1px solid var(--border-strong);
+  }
+
+  // ───────────────────────── Icons, CDK dialogs and tooltips ─────────────────────────
+  app-icon.spin {
+    animation: spin 0.9s linear infinite;
+  }
+  app-icon > svg {
+    width: 100%;
+    height: 100%;
+  }
+  .app-dialog-backdrop {
+    background: var(--scrim);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  // The dialog frame takes focus when it opens; the controls inside keep their own focus ring.
+  .cdk-dialog-container:focus-visible {
+    outline: none;
+  }
+  .app-tip-panel {
+    pointer-events: none;
+  }
+
+  // ───────────────────────── PrimeNG pieces still in use (until they are replaced) ─────────────────────────
+  .p-tooltip {
+    max-width: 22rem;
+
+    .p-tooltip-text {
+      font-size: 12.5px;
+      line-height: 1.5;
+      background: var(--glass-strong);
+      color: var(--ink);
+      border: 1px solid var(--glass-line);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-lg);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+    }
+    .p-tooltip-arrow {
+      display: none;
+    }
+  }
+  .p-dialog-mask.p-overlay-mask {
+    background: var(--scrim);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  .p-dialog {
+    background: var(--glass-strong);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    backdrop-filter: blur(22px) saturate(150%);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    color: var(--ink);
+  }
+  .p-confirmdialog-icon {
+    color: var(--color-accent);
+  }
+  .p-confirmdialog-accept-button:not(.p-button-danger) {
+    background: var(--grad-btn);
+    border-color: transparent;
+    color: var(--on-accent);
+    box-shadow: var(--btn-glow);
+
+    &:not(:disabled):hover {
+      background: var(--grad-btn);
+      border-color: transparent;
+      color: var(--on-accent);
+      filter: brightness(1.12);
+    }
+  }
+  .p-button {
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+  }
+
+  // ───────────────────────── Tones ─────────────────────────
+  // Last in the layer on purpose: `.icon-tile.ok`, `.status-card.warn`, `.kpi.bad`… take the tone over the
+  // piece's own default (same specificity, so the later rule wins).
+  .ok { --tone: var(--color-ok); }
+  .warn { --tone: var(--color-warn); }
+  .bad { --tone: var(--color-issue); }
+  .info { --tone: var(--color-cyan); }
+  .na { --tone: var(--color-na); }
+}

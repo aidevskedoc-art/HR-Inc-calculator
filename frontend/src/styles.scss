@@ -1,0 +1,9 @@
+// Design system from the client's design prompt (docs/DESIGN-SPEC.md).
+// Colours: src/tailwind.css only. Scales and old variable names: styles/_tokens.scss.
+// Font: the Windows system font (Segoe UI Variable / Segoe UI), so nothing is downloaded or bundled.
+@use './styles/tokens';
+@use './styles/base';
+@use './styles/motion';
+@use './styles/components';
+@import '@angular/cdk/overlay-prebuilt.css';
+@import 'primeicons/primeicons.css';

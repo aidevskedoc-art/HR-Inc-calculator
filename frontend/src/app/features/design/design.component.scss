@@ -1,0 +1,222 @@
+// /design demo page: layout only; every look comes from the shared classes (src/styles/_components.scss).
+
+:host {
+  display: block;
+}
+
+.block {
+  margin-bottom: 18px;
+}
+.section-title.first {
+  margin-top: 0;
+}
+.sub-h {
+  margin: 18px 0 10px;
+  font-size: 13px;
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+
+  @media (max-width: 1023.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+// Colours
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+.swatch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-well) 60%, transparent);
+}
+.chip-colour {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
+}
+.sw-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+
+  b {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  small {
+    font-size: 11.5px;
+    color: var(--color-muted);
+  }
+}
+
+// Type
+.type-h1 {
+  margin: 4px 0 10px;
+}
+h2 + h3,
+h3 + p {
+  margin-top: 6px;
+}
+.amounts {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin: 10px 0 0;
+
+  .big {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--color-ink-strong);
+  }
+}
+
+// Brand
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.brand-name {
+  display: grid;
+  line-height: 1.2;
+
+  b {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  small {
+    font-size: 12px;
+    color: var(--color-muted);
+  }
+}
+
+// Inputs
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--color-ink-2);
+}
+
+// Alerts in a column
+.alert:last-child {
+  margin-bottom: 0;
+}
+
+// Stat tiles
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+
+  @media (max-width: 1180px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (max-width: 520px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Status cards
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+
+  b {
+    color: var(--color-ink-strong);
+  }
+  p {
+    margin: 4px 0 0;
+    font-size: 13px;
+  }
+  @media (max-width: 520px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Finding card
+.finding {
+  display: grid;
+  gap: 10px;
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+
+    b {
+      color: var(--color-ink-strong);
+    }
+  }
+}
+
+// Table
+.pad-head {
+  padding: 18px 22px 4px;
+}
+.tbl-wrap {
+  max-height: 320px;
+}
+
+// Tabs and skeleton
+.skel-demo {
+  display: grid;
+  gap: 10px;
+}
+
+// Keyboard list
+.keys {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 13.5px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+  }
+  .combo {
+    display: inline-flex;
+    gap: 4px;
+    min-width: 78px;
+  }
+}

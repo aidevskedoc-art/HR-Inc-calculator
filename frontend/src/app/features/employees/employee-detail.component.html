@@ -1,0 +1,233 @@
+@if (data(); as d) {
+  <div class="crumbs"><a routerLink="/employees">Employees</a> / <span>{{ d.employee.employeeId }}</span></div>
+  <div class="page-head">
+    <div>
+      <h1>{{ d.employee.fullName }} <span class="eid big">{{ d.employee.employeeId }}</span></h1>
+      <div class="sub">{{ d.employee.designation }} · {{ d.employee.department }} · {{ d.employee.unit?.name || 'No unit' }}</div>
+    </div>
+    <div class="actions">
+      <app-status [status]="d.employee.employmentStatus" />
+      @if (canEdit() && d.employee.employmentStatus === 'ACTIVE') {
+        <button type="button" class="btn" (click)="dialog.set('exit')"><app-icon name="log-out" /> Record exit</button>
+      }
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- Profile -->
+    <section class="panel pad">
+      <div class="section-title first">Profile</div>
+      <dl class="kv">
+        <dt>Category</dt><dd>{{ d.employee.category || '—' }}</dd>
+        <dt>Date of joining</dt><dd>{{ d.employee.doj | day }}</dd>
+        <dt>Date of birth</dt><dd>{{ d.employee.dob | day }}</dd>
+        <dt>Gender</dt><dd>{{ d.employee.gender || '—' }}</dd>
+        <dt>Insurance</dt><dd>{{ d.employee.insuranceStatus || '—' }} @if (d.employee.insuranceSubStatus) { <span class="muted">· {{ d.employee.insuranceSubStatus }}</span> }</dd>
+        @if (d.employee.hrRemarks) { <dt>HR remarks</dt><dd class="normal">{{ d.employee.hrRemarks }}</dd> }
+      </dl>
+
+      <div class="section-title">Custom eligibility (offer-letter amount)</div>
+      @if (activeCustom(); as ce) {
+        <div class="custom">
+          <div class="amt">{{ ce.amount | inr }}<small> per year, replaces the slab cap</small></div>
+          <div class="muted">{{ ce.reason }}@if (ce.reference) { · {{ ce.reference }} } · from {{ ce.effectiveFrom | day }} · set by {{ ce.createdBy }}</div>
+          @if (canEdit()) {
+            <div class="row">
+              <button type="button" class="btn sm" (click)="dialog.set('custom')">Change</button>
+              <button type="button" class="btn sm" (click)="revokeReason = ''; dialog.set('revoke')">Remove</button>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="muted">None. The policy slabs apply.</p>
+        @if (canEdit()) { <button type="button" class="btn sm" (click)="dialog.set('custom')"><app-icon name="plus" /> Set amount (managers' CTC)</button> }
+      }
+      @if (d.customEligibility.length > 1 || (d.customEligibility.length === 1 && !activeCustom())) {
+        <details class="history">
+          <summary>History</summary>
+          @for (c of d.customEligibility; track c.id) {
+            <div class="muted small">{{ c.amount | inr }} · {{ c.createdAt | dateTime }} {{ c.createdBy }}
+              @if (c.revokedAt) { · removed {{ c.revokedAt | dateTime }} ({{ c.revokeReason }}) }</div>
+          }
+        </details>
+      }
+    </section>
+
+    <!-- Claims & documents -->
+    <section class="panel pad">
+      <div class="section-title first">Claims</div>
+      <table class="tbl">
+        <tbody>
+          @for (c of d.claims; track c.id) {
+            <tr>
+              <td><a [routerLink]="['/claims', c.id]">{{ c.claimNo }}</a> <span class="sub">{{ c.source === 'COMPANY' ? 'Company' : 'Self' }}</span></td>
+              <td class="sub">{{ (c.claimDate || c.createdAt) | day }}</td>
+              <td><app-status [status]="c.status" /></td>
+              <td class="r">{{ (c.finalAmount ?? c.hrAmount) | inr }}</td>
+            </tr>
+          } @empty { <tr><td class="muted">No claims yet.</td></tr> }
+        </tbody>
+      </table>
+
+      <div class="section-title docs-head">
+        <span>Documents</span>
+        @if (d.documents.length > 1) {
+          <button type="button" class="btn sm" (click)="downloadAll()" [disabled]="downloading()" title="One zip; files named Employee ID_Month">
+            <app-icon [name]="downloading() ? 'loader' : 'download'" /> Download all ({{ d.documents.length }})
+          </button>
+        }
+      </div>
+      <ul class="docs">
+        @for (doc of d.documents; track doc.id) {
+          <li>
+            <app-icon name="file" /> {{ doc.name }} <app-status [status]="doc.status" /> <span class="sub">{{ doc.uploadedAt | dateTime }}</span>
+            <button type="button" class="btn sm dl" (click)="downloadOne(doc.id)" title="Download (named Employee ID_Month)" aria-label="Download"><app-icon name="download" /></button>
+          </li>
+        } @empty { <li class="muted">No documents.</li> }
+      </ul>
+
+      @if (d.recoveries.length) {
+        <div class="section-title">Recoveries</div>
+        @for (r of d.recoveries; track r.id) {
+          <div class="recovery"><b>{{ r.amount | inr }}</b> · {{ r.reason | humanise }} · exit {{ r.exitDate | day }} <app-status [status]="r.status" /></div>
+        }
+      }
+    </section>
+  </div>
+
+  <!-- Insurance arranged by the hospital (company policies) and the employee's salary deductions -->
+  <section class="panel pad" aria-labelledby="cp-title">
+    <div class="section-title first" id="cp-title">Insurance arranged by the hospital</div>
+    @if (d.companyPolicies.length) {
+      <div class="alert cp-explain">
+        <p><b>What this is:</b> a health policy the hospital took for this employee through its insurance vendor (from the
+          employee master). It is <b>not</b> the employee's own policy, and <b>nothing in this section is paid to the employee</b>.
+          Reimbursements for the employee's own policy are under <b>Claims</b> above.</p>
+        <p><b>Who pays:</b> the hospital pays its share of the premium. The employee's share is cut from salary in 4 to 6
+          monthly instalments (EMIs).</p>
+        <p><b>Why HR keeps it here:</b></p>
+        <ul>
+          <li><b>Salary deductions.</b> HR sets the instalments and marks each one <b>Deducted</b> after payroll cuts it.
+            Payroll gets the monthly list from Reports → Salary deductions (EMI). The app does not cut salary by itself.</li>
+          <li><b>No double payment.</b> While this policy is active, a claim for the employee's own policy is not paid for
+            the same months.</li>
+          <li><b>Leaving early.</b> If the employee leaves within 6 months of the policy start, the hospital's share for the
+            remaining months is recovered from the final settlement.</li>
+        </ul>
+      </div>
+    }
+    @for (p of d.companyPolicies; track p.id) {
+      <div class="cp">
+        <div class="cp-head">
+          <div>
+            <b>{{ p.vendor || 'Policy arranged by the hospital' }}</b> <span class="sub">{{ p.policyNumber }}</span>
+            <div class="muted small">Cover {{ p.startDate | day }} → {{ p.endDate | day }} · Plan {{ p.plan || '—' }} · Sum insured {{ p.sumInsured | inr }}</div>
+          </div>
+          <div class="nums">
+            <div><small>Total premium</small>{{ p.premium | inr }}</div>
+            <div><small>Hospital pays</small>{{ p.companyContribution | inr }}</div>
+            <div><small>Employee pays (from salary)</small>{{ p.employeeContribution | inr }}</div>
+          </div>
+          @if (canEdit()) {
+            <button type="button" class="btn sm" (click)="openEmi(p)"><app-icon name="calendar" /> {{ p.emis.length ? 'Change salary deductions' : 'Set salary deductions' }}</button>
+          }
+        </div>
+        @if (p.emis.length) {
+          <p class="emi-note muted small">
+            Salary deductions: <b>{{ countEmis(p, 'DEDUCTED') }} of {{ p.emis.length }}</b> deducted@if (countEmis(p, 'DUE')) {, {{ countEmis(p, 'DUE') }} still to deduct}@if (countEmis(p, 'WAIVED')) {, {{ countEmis(p, 'WAIVED') }} waived}.
+            @if (canEdit()) { Mark an instalment <b>Deducted</b> after payroll cuts it, or <b>Waived</b> if HR decides the employee need not pay it. }
+          </p>
+          <div class="emis">
+            @for (e of p.emis; track e.no) {
+              <div class="emi" [class]="'emi ' + e.status.toLowerCase()">
+                <small>Instalment {{ e.no }} of {{ p.emis.length }} · {{ e.month | month }} salary</small>
+                <b>{{ e.amount | inr }}</b>
+                @if (canEdit()) {
+                  <select [ngModel]="e.status" (ngModelChange)="emiStatus(p, e.no, $event)" [attr.aria-label]="'Instalment ' + e.no + ' status'">
+                    <option value="DUE">To deduct</option><option value="DEDUCTED">Deducted</option><option value="WAIVED">Waived</option>
+                  </select>
+                } @else { <app-status [status]="e.status" /> }
+              </div>
+            }
+          </div>
+        } @else if (isZero(p.employeeContribution)) {
+          <p class="emi-note muted small">Nothing to cut from salary: the hospital pays the full premium of this policy.</p>
+        } @else {
+          <p class="emi-note muted small">
+            No salary deduction plan in the app yet.
+            @if (p.emiCount) { The employee master says {{ p.emiCount }} instalments@if (p.emiStart) { from {{ p.emiStart | month }}}. }
+            @if (canEdit()) { Press <b>Set salary deductions</b> to plan them. }
+          </p>
+        }
+      </div>
+    } @empty {
+      <p class="muted">The hospital has not arranged any insurance for this employee, so nothing is cut from salary.
+        (Reimbursements for the employee's own policy are under Claims above.)</p>
+    }
+  </section>
+
+  <!-- Dialogs -->
+  @if (dialog(); as kind) {
+    <div class="dialog-backdrop" (click)="closeDialog()">
+      <form class="dialog" (click)="$event.stopPropagation()" (ngSubmit)="save()">
+        @switch (kind) {
+          @case ('custom') {
+            <h3>Custom eligibility</h3>
+            <p class="muted">For managers and above who joined from Jan-2021: the mediclaim amount in their offer letter. It replaces the slab cap, and never pays less than the slab.</p>
+            <div class="form-grid">
+              <div class="field"><label for="ca">Amount per year (₹)</label><input id="ca" name="ca" inputmode="decimal" [(ngModel)]="custom.amount" /></div>
+              <div class="field"><label for="cf">Effective from</label><input id="cf" name="cf" type="date" [(ngModel)]="custom.effectiveFrom" /></div>
+              <div class="field full"><label for="cr">Reason</label><input id="cr" name="cr" [(ngModel)]="custom.reason" placeholder="e.g. Offer letter CTC includes mediclaim ₹9,580" /></div>
+              <div class="field full"><label for="cref">Offer / appointment letter reference</label><input id="cref" name="cref" [(ngModel)]="custom.reference" /></div>
+            </div>
+          }
+          @case ('revoke') {
+            <h3>Remove custom eligibility</h3>
+            <div class="field"><label for="rr">Reason</label><input id="rr" name="rr" [(ngModel)]="revokeReason" /></div>
+          }
+          @case ('emi') {
+            <h3>Salary deductions for this policy</h3>
+            <p class="muted">The employee's share of this policy's premium is cut from salary in 4 to 6 equal monthly
+              instalments. The app only keeps the plan: payroll makes the deduction, using Reports → Salary deductions (EMI).</p>
+            <div class="form-grid">
+              <div class="field"><label for="es">Employee's share (₹)</label><input id="es" name="es" inputmode="decimal" [(ngModel)]="emi.employeeShare" />
+                <span class="help">Total premium minus what the hospital pays</span></div>
+              <div class="field"><label for="ec">Number of instalments</label>
+                <select id="ec" name="ec" [(ngModel)]="emi.count">@for (n of [4, 5, 6]; track n) { <option [ngValue]="n">{{ n }}</option> }</select></div>
+              <div class="field"><label for="em">First salary month</label><input id="em" name="em" type="month" [(ngModel)]="emi.firstMonth" /></div>
+            </div>
+          }
+          @case ('exit') {
+            <h3>Record exit</h3>
+            @if (exitResult(); as res) {
+              @if (res.recoveries.length) {
+                <p>To recover from the final settlement:</p>
+                @for (r of res.recoveries; track $index) { <div class="recovery"><b>{{ r.amount | inr }}</b> · {{ r.source }}<div class="muted small">{{ r.explanation }}</div></div> }
+              } @else {
+                <p class="muted">Exit recorded. Nothing to recover (left more than 6 months after the policy start, or an involuntary exit).</p>
+              }
+              @if (res.replaced) {
+                <p class="muted small">The exit was recorded before: the {{ res.replaced }} open recovery item(s) worked out then were replaced by the ones above.</p>
+              }
+              @if (res.alreadySettled) {
+                <p class="muted small">{{ res.alreadySettled }} item(s) were already recovered or waived earlier, so they are not added again.</p>
+              }
+            } @else {
+              <p class="muted">An employee who leaves within 6 months of a policy start repays the hospital's share for the remaining months of that policy year.</p>
+              <div class="form-grid">
+                <div class="field"><label for="xd">Last working day</label><input id="xd" name="xd" type="date" [(ngModel)]="exit.exitDate" /></div>
+                <div class="field"><label for="xs">Status</label>
+                  <select id="xs" name="xs" [(ngModel)]="exit.status"><option value="RESIGNED">Resigned</option><option value="ABSCONDED">Absconded</option><option value="INACTIVE">Inactive</option></select></div>
+                <label class="check full"><input type="checkbox" name="xi" [(ngModel)]="exit.involuntary" /> Involuntary exit, e.g. let go by the hospital (nothing is recovered)</label>
+              </div>
+            }
+          }
+        }
+        <div class="dialog-actions">
+          <button type="button" class="btn" (click)="closeDialog()">{{ exitResult() ? 'Close' : 'Cancel' }}</button>
+          @if (!exitResult()) { <button type="submit" class="btn primary" [disabled]="busy()">{{ kind === 'revoke' ? 'Remove' : kind === 'exit' ? 'Record exit' : 'Save' }}</button> }
+        </div>
+      </form>
+    </div>
+  }
+}

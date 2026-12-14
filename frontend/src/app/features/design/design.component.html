@@ -1,0 +1,272 @@
+<app-page-header eyebrow="Design system" title="Electric components" subtitle="Every building block of the app, as the client's design describes it. Switch light and dark to check both.">
+  <span meta class="pill"><app-icon [name]="theme.theme() === 'dark' ? 'moon' : 'sun'" />{{ theme.theme() === 'dark' ? 'Dark' : 'Light' }}</span>
+  <span meta class="pill"><app-icon name="sparkles" />Animations {{ theme.motion() ? 'on' : 'off' }}</span>
+  <button actions type="button" class="btn" (click)="theme.toggle()">
+    <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />{{ theme.theme() === 'dark' ? 'Light mode' : 'Dark mode' }}
+  </button>
+  <button actions type="button" class="btn primary" (click)="showToast('ok')"><app-icon name="send" />Show a toast</button>
+</app-page-header>
+
+<!-- ───── Colours ───── -->
+<section class="panel pad block">
+  <h2 class="section-title first"><app-icon name="palette" />Colours (live values)</h2>
+  <div class="swatches">
+    @for (s of swatches(); track s.token) {
+      <div class="swatch">
+        <span class="chip-colour" [style.background]="'var(' + s.token + ')'"></span>
+        <span class="sw-text">
+          <b>{{ s.label }}</b>
+          <small class="mono">{{ s.value }}</small>
+        </span>
+      </div>
+    }
+  </div>
+</section>
+
+<div class="cols">
+  <!-- ───── Type ───── -->
+  <section class="panel pad">
+    <h2 class="section-title first"><app-icon name="file-text" />Type</h2>
+    <span class="eyebrow">Eyebrow · 11.5px uppercase</span>
+    <h1 class="grad-text type-h1">Page title 27px</h1>
+    <h2>Section title 17px</h2>
+    <h3>Card title 15px</h3>
+    <p>Body text is 15px with a 1.5 line height. <a href="#" (click)="$event.preventDefault()">Links</a> use the accent colour.</p>
+    <p class="muted">Muted text for hints and labels.</p>
+    <p class="amounts">
+      <span class="num big">₹1,25,000.00</span>
+      <span class="mono">EMP-0101</span>
+    </p>
+  </section>
+
+  <!-- ───── Brand ───── -->
+  <section class="panel pad">
+    <h2 class="section-title first"><app-icon name="shield-check" />Brand</h2>
+    <div class="brand-row">
+      <app-logo [size]="56" />
+      <app-logo [size]="38" />
+      <app-logo [size]="26" />
+      <span class="brand-name"><b class="grad-text">Yashoda Reimburse</b><small>Premium reimbursement</small></span>
+    </div>
+    <h3 class="sub-h">Icon tiles</h3>
+    <div class="row">
+      <span class="icon-tile"><app-icon name="inbox" /></span>
+      <span class="icon-tile ok"><app-icon name="circle-check" /></span>
+      <span class="icon-tile warn"><app-icon name="triangle-alert" /></span>
+      <span class="icon-tile bad"><app-icon name="circle-x" /></span>
+      <span class="icon-tile info"><app-icon name="cloud-upload" /></span>
+      <span class="icon-tile solid"><app-icon name="wallet" /></span>
+    </div>
+  </section>
+</div>
+
+<!-- ───── Buttons ───── -->
+<section class="panel pad block">
+  <h2 class="section-title first"><app-icon name="square-check" />Buttons</h2>
+  <div class="row">
+    <button type="button" class="btn primary"><app-icon name="cloud-upload" />Primary</button>
+    <button type="button" class="btn">Secondary</button>
+    <button type="button" class="btn danger"><app-icon name="circle-x" />Danger</button>
+    <button type="button" class="btn ghost">Ghost</button>
+    <button type="button" class="btn primary" disabled>Disabled</button>
+    <button type="button" class="btn primary" (click)="fakeBusy()" [disabled]="busy()">
+      @if (busy()) { <app-icon name="loader" /> Saving… } @else { <app-icon name="check" /> Click to load }
+    </button>
+    <button type="button" class="btn icon-only" aria-label="Refresh" tip="Refresh"><app-icon name="refresh-cw" /></button>
+  </div>
+  <div class="row">
+    <button type="button" class="btn primary sm">Small primary</button>
+    <button type="button" class="btn sm">Small</button>
+    <button type="button" class="btn primary lg"><app-icon name="arrow-right" />Large primary</button>
+  </div>
+</section>
+
+<div class="cols">
+  <!-- ───── Inputs ───── -->
+  <section class="panel pad">
+    <h2 class="section-title first"><app-icon name="pencil" />Inputs</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="d-name">Employee ID</label>
+        <input id="d-name" placeholder="e.g. EMP-0101" />
+      </div>
+      <div class="field">
+        <label for="d-sel">Insurer</label>
+        <select id="d-sel">
+          <option>Insurer One</option>
+          <option>Insurer Two</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label for="d-note">Note</label>
+        <textarea id="d-note" placeholder="Why the amount was changed"></textarea>
+        <span class="help">Shown in the claim history.</span>
+      </div>
+    </div>
+    <div class="toolbar">
+      <input type="search" placeholder="Search employee or claim" aria-label="Search" data-page-search />
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" [class.on]="view() === 'board'" (click)="view.set('board')"><app-icon name="layout-grid" />Board</button>
+        <button type="button" [class.on]="view() === 'list'" (click)="view.set('list')"><app-icon name="list" />List</button>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" checked /> Include exited employees</label>
+  </section>
+
+  <!-- ───── Badges and alerts ───── -->
+  <section class="panel pad">
+    <h2 class="section-title first"><app-icon name="flag" />Badges</h2>
+    <div class="row">
+      <span class="tag ok">Confirmed</span>
+      <span class="tag warn">To check</span>
+      <span class="tag bad">Not eligible</span>
+      <span class="tag info">Reading</span>
+      <span class="tag na">Not applicable</span>
+      <span class="tag info processing">Processing</span>
+      <span class="tag teal no-dot">No dot</span>
+    </div>
+    <div class="row">
+      <span class="pill"><app-icon name="users" />HR only</span>
+      <span class="chip"><app-icon name="file-text" />policy.pdf · page 2</span>
+      <span class="kbd">Ctrl</span><span class="kbd">K</span>
+    </div>
+    <h3 class="sub-h">Alerts</h3>
+    <div class="alert"><b>Info.</b> Payout batches close on the 1st of the payout month.</div>
+    <div class="alert ok"><b>Done.</b> 12 claims were confirmed.</div>
+    <div class="alert warn"><b>Check.</b> The policy end date is before the claim period.</div>
+    <div class="alert error"><b>Problem.</b> The file could not be read.</div>
+  </section>
+</div>
+
+<!-- ───── Stat tiles ───── -->
+<h2 class="section-title"><app-icon name="chart-column" />Stat tiles</h2>
+<div class="tiles">
+  <app-stat-card label="Total claims" icon="inbox" [count]="248" hint="This year" [spark]="[4, 6, 5, 9, 8, 12, 14]" [index]="0" />
+  <app-stat-card label="Premium claimed" icon="indian-rupee" tone="info" [amount]="'4125000.00'" hint="Sum of all claims" [index]="1" />
+  <app-stat-card label="Paid out" icon="wallet" tone="ok" [amount]="'2860400.50'" hint="Paid batches" [index]="2" />
+  <app-stat-card label="To check" icon="triangle-alert" tone="warn" [count]="17" hint="Need a person to look" [index]="3" />
+</div>
+
+<div class="cols">
+  <!-- ───── Status cards ───── -->
+  <section>
+    <h2 class="section-title"><app-icon name="list-checks" />Status cards</h2>
+    <div class="status-grid">
+      <div class="panel pad status-card ok"><b>Confirmed</b><p class="muted">Amount is final and in a batch.</p></div>
+      <div class="panel pad status-card warn"><b>To check</b><p class="muted">A person must look at one value.</p></div>
+      <div class="panel pad status-card bad"><b>Not eligible</b><p class="muted">The policy is not for a family member.</p></div>
+      <div class="panel pad status-card info"><b>Reading</b><p class="muted">The file is being read.</p></div>
+    </div>
+  </section>
+
+  <!-- ───── Finding card ───── -->
+  <section>
+    <h2 class="section-title"><app-icon name="circle-alert" />Finding card</h2>
+    <article class="panel pad status-card warn finding">
+      <header>
+        <span class="tag warn">Warning</span>
+        <b>Premium differs from the receipt</b>
+      </header>
+      <div class="evidence">Premium (policy page 2): 24,560.00
+Receipt total: 24,650.00</div>
+      <div class="finding-foot">
+        <button type="button" class="chip"><app-icon name="file-text" />policy.pdf · page 2</button>
+      </div>
+      <div class="fix"><b>What to do:</b> check the receipt and type the right premium.</div>
+    </article>
+  </section>
+</div>
+
+<!-- ───── Table ───── -->
+<section class="panel block">
+  <div class="card-head pad-head">
+    <span class="icon-tile sm"><app-icon name="table" /></span>
+    <div>
+      <h3>Table</h3>
+      <span class="sub">Sticky header, row hover with a chevron, amounts on the right</span>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead>
+        <tr><th>Emp ID</th><th>Name</th><th>Insurer</th><th class="r">Eligible</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        @for (r of rows; track r.id) {
+          <tr class="clickable" tabindex="0">
+            <td class="nowrap"><span class="eid">{{ r.id }}</span></td>
+            <td class="col-name">{{ r.name }}</td>
+            <td>{{ r.insurer }}</td>
+            <td class="r num">₹{{ r.amount }}</td>
+            <td><span class="tag" [class]="'tag ' + r.status">{{ r.label }}</span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="cols">
+  <!-- ───── Tabs, skeleton, empty ───── -->
+  <section class="panel">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" [class.on]="tab() === 'summary'" [attr.aria-selected]="tab() === 'summary'" (click)="tab.set('summary')">Summary</button>
+      <button type="button" role="tab" [class.on]="tab() === 'files'" [attr.aria-selected]="tab() === 'files'" (click)="tab.set('files')">Files</button>
+      <button type="button" role="tab" [class.on]="tab() === 'history'" [attr.aria-selected]="tab() === 'history'" (click)="tab.set('history')">History</button>
+    </div>
+    @switch (tab()) {
+      @case ('summary') {
+        <div class="pad">
+          <dl class="kv">
+            <dt>Claim period</dt><dd>01-Apr-2026 to 31-Mar-2027</dd>
+            <dt>Policy type</dt><dd>Family floater</dd>
+            <dt>Members</dt><dd>3</dd>
+          </dl>
+        </div>
+      }
+      @case ('files') {
+        <div class="pad skel-demo" aria-label="Loading">
+          <span class="skel" style="height: 18px; width: 55%"></span>
+          <span class="skel" style="height: 12px; width: 90%"></span>
+          <span class="skel" style="height: 12px; width: 75%"></span>
+        </div>
+      }
+      @case ('history') {
+        <div class="empty">
+          <span class="icon"><app-icon name="history" /></span>
+          <h2>Nothing yet</h2>
+          <p>Changes to this claim will show here.</p>
+          <button type="button" class="btn primary sm"><app-icon name="plus" />Add a note</button>
+        </div>
+      }
+    }
+  </section>
+
+  <!-- ───── Feedback ───── -->
+  <section class="panel pad">
+    <h2 class="section-title first"><app-icon name="bell" />Feedback</h2>
+    <div class="row">
+      <button type="button" class="btn sm" (click)="showToast('ok')">Success toast</button>
+      <button type="button" class="btn sm" (click)="showToast('info')">Info toast</button>
+      <button type="button" class="btn sm" (click)="showToast('error')">Error toast</button>
+    </div>
+    <div class="row">
+      <button type="button" class="btn sm" (click)="ask(false)">Confirm dialog</button>
+      <button type="button" class="btn danger sm" (click)="ask(true)">Danger dialog</button>
+      @if (answer()) { <span class="muted" role="status">{{ answer() }}</span> }
+    </div>
+    <div class="row">
+      <span class="pill" tip="Help text sits in a small glass bubble." tabindex="0">Hover for a tooltip</span>
+      <span class="pill" tip="It can open below too." tipPosition="bottom" tabindex="0">Tooltip below</span>
+    </div>
+    <h3 class="sub-h">Keyboard</h3>
+    <ul class="keys">
+      @for (k of shortcuts; track k.text) {
+        <li>
+          <span class="combo">@for (key of k.keys; track key) { <span class="kbd">{{ key }}</span> }</span>
+          {{ k.text }}
+        </li>
+      }
+    </ul>
+  </section>
+</div>

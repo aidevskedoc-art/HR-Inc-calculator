@@ -1,0 +1,191 @@
+.crumbs {
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-bottom: 8px;
+  a {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+}
+.eid.big {
+  font-size: 13px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+  @media (max-width: 1000px) {
+    grid-template-columns: 1fr;
+  }
+}
+.section-title.first {
+  margin-top: 0;
+}
+.kv dd.normal {
+  font-weight: 400;
+}
+.btn.sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.custom {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  .amt {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--primary);
+    small {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+  }
+  .row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+}
+.history {
+  margin-top: 10px;
+  summary {
+    cursor: pointer;
+    color: var(--muted);
+  }
+}
+.small {
+  font-size: 12px;
+}
+td a {
+  color: var(--primary);
+  font-weight: 600;
+}
+.docs {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  li {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 13px;
+  }
+  app-icon {
+    color: var(--primary);
+  }
+  .dl {
+    margin-left: auto;
+  }
+}
+.docs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  .btn {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+.recovery {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+/* Plain-words explanation of "Insurance arranged by the hospital" (the client found the section unclear). */
+.cp-explain {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  max-width: 980px;
+  p {
+    margin: 0;
+  }
+  ul {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 3px;
+  }
+}
+.emi-note {
+  margin: 10px 0 0;
+}
+.cp {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.cp-head {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  > div:first-child {
+    flex: 1;
+    min-width: 220px;
+  }
+  .nums {
+    display: flex;
+    gap: 16px;
+    div {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    small {
+      display: block;
+      font-weight: 500;
+      color: var(--muted);
+      font-size: 11px;
+    }
+  }
+}
+.emis {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.emi {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 10px;
+  min-width: 120px;
+  display: grid;
+  gap: 4px;
+  small {
+    color: var(--muted);
+  }
+  select {
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  &.deducted {
+    border-color: var(--accent);
+    background: var(--accent-50);
+  }
+  &.waived {
+    opacity: 0.6;
+  }
+}
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
