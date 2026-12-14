@@ -28,3 +28,10 @@ npm-debug.log*
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+node_modules/
+dist/
+.angular/
+venv/
+__pycache__/
+.env
