@@ -1,9 +1,0 @@
-start
-loaded
-TOTAL claims(not rejected)=11 eligible=20070.00
-APPROVED: claims=4 amount=16794.00 noAmount=0 hrChanged=0
-CALCULATED: claims=1 amount=0.00 noAmount=0 hrChanged=0
-IN_AUDIT: claims=1 amount=3276.00 noAmount=0 hrChanged=0
-VERIFY: claims=5 amount=0 noAmount=5 hrChanged=0
-month 2026-12: claims=11 amount=20070.00
-done
